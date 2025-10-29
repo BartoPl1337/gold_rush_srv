@@ -4,7 +4,9 @@ plugins {
 }
 
 group = "edu.io"
-version = "1.0.0"
+
+val buildNumber = "git rev-list --count HEAD".runCommand().trim()
+version = "1.0.$buildNumber"
 
 repositories {
     mavenCentral()
@@ -23,4 +25,13 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+}
+
+//---
+fun String.runCommand(): String {
+    return ProcessBuilder(*this.split("\\s".toRegex()).toTypedArray())
+        .redirectErrorStream(true)
+        .start()
+        .inputStream.bufferedReader()
+        .readText()
 }
