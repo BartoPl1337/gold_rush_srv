@@ -43,13 +43,13 @@ public class GameServerConnector {
      * @param connStr
      */
     public GameServerConnector(String connStr) {
-        this(connStr, new DumbNetorkConnector());
+        this(connStr, new DumbNetworkConnector());
     }
 
     /***
      *
-     * @param connString
-     * @param netConnector
+     * @param connString RFC 2396 compliant connection string
+     * @param netConnector Instance of the NetworkConnector
      */
     public GameServerConnector(String connString, NetworkConnector netConnector) {
         uri = parseAndValidateConnString(connString);
@@ -85,6 +85,38 @@ public class GameServerConnector {
 
     /***
      *
+     * @return
+     */
+    public GameServerConnector disconnect() {
+        try {
+            netConnector.disconnect();
+            status = Status.OK;
+        }
+        catch (IOException e) {
+            status = Status.ERROR;
+        }
+        state = State.DISCONNECTED;
+        return this;
+    }
+
+    /***
+     *
+     * @param cmd
+     * @return
+     */
+    public GameServerConnector issueCommand(Command cmd) {
+        try {
+            netConnector.send(new NetworkConnector.Packet(cmd));
+            status = Status.OK;
+        }
+        catch (Exception e) {
+            status = Status.ERROR;
+        }
+        return this;
+    }
+
+    /***
+     *
      * @param action
      * @return
      */
@@ -109,27 +141,16 @@ public class GameServerConnector {
         return this;
     }
 
-    /***
-     *
-     * @return
-     */
-    public GameServerConnector disconnect() {
-        return this;
-    }
-
-    /***
-     *
-     * @param cmd
-     * @return
-     */
-    public GameServerConnector issueCommand(Command cmd) {
-        return this;
-    }
-
     // ---
-    private static class DumbNetorkConnector implements NetworkConnector {
+    private static class DumbNetworkConnector implements NetworkConnector {
         @Override
         public void connect(URI uri) throws IOException {}
+
+        @Override
+        public void disconnect() throws IOException {}
+
+        @Override
+        public void send(Packet packet) throws IOException {}
     }
 
     private static URI parseAndValidateConnString(String connString) {
