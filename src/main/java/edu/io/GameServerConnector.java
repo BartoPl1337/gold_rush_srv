@@ -3,6 +3,14 @@ package edu.io;
 import java.io.IOException;
 import java.net.URI;
 
+/**
+ * Represents the main entry point of game networking.
+ * <p>
+ * This connector should be injected into the constructor of the class
+ * representing that implements the main game logic.
+ *
+ * @author Olek Lamża
+ */
 public class GameServerConnector {
     private final URI uri;
     private final NetworkConnector netConnector;
@@ -10,56 +18,110 @@ public class GameServerConnector {
     private State state;
     private Status status;
 
-    // ---
-    public enum State {
+    // state of the connector: can be connected or not
+    private enum State {
         DISCONNECTED,
         CONNECTED
     }
 
-    public enum Status {
+    // status of the last operation
+    // note: before operation must be NONE
+    // set back to NONE in onSuccess or onFailure before run action
+    private enum Status {
+        NONE,
         OK,
         ERROR
     }
 
-    // ---
+    /***
+     * Creates connector with given connection string
+     * and with stub network connector (useless, actually).
+     * <p>
+     * Connection string format:
+     * userid@host:port
+     *
+     * @param connStr
+     */
     public GameServerConnector(String connStr) {
         this(connStr, new DumbNetorkConnector());
     }
+
+    /***
+     *
+     * @param connString
+     * @param netConnector
+     */
     public GameServerConnector(String connString, NetworkConnector netConnector) {
         uri = parseAndValidateConnString(connString);
         this.netConnector = netConnector;
         state = State.DISCONNECTED;
-        status = Status.OK;
+        status = Status.NONE;
     }
 
-    public State state() {
-        return state;
+    /***
+     *
+     * @return
+     */
+    public boolean isConnected() {
+        return state == State.CONNECTED;
     }
 
+    /***
+     *
+     * @return
+     */
     public GameServerConnector connect() {
         try {
             netConnector.connect(uri);
             state = State.CONNECTED;
+            status = Status.OK;
         }
         catch (IOException e) {
             state = State.DISCONNECTED;
+            status = Status.ERROR;
         }
         return this;
     }
 
+    /***
+     *
+     * @param action
+     * @return
+     */
     public GameServerConnector onSuccess(Runnable action) {
         if  (status == Status.OK) {
+            status = Status.NONE;
             action.run();
         }
         return this;
     }
-    //onFailure(action) ??
-    // działa dla connect, disconnect, issueCommand itd.
 
+    /***
+     *
+     * @param action
+     * @return
+     */
+    public GameServerConnector onFailure(Runnable action) {
+        if  (status == Status.ERROR) {
+            status = Status.NONE;
+            action.run();
+        }
+        return this;
+    }
+
+    /***
+     *
+     * @return
+     */
     public GameServerConnector disconnect() {
         return this;
     }
 
+    /***
+     *
+     * @param cmd
+     * @return
+     */
     public GameServerConnector issueCommand(Command cmd) {
         return this;
     }
