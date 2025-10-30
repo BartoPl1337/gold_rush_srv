@@ -7,11 +7,13 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.net.URI;
+import java.util.function.Consumer;
 
 public class GameServerConnectorTest {
 
     private final String CONN_STR_MIN = "tcp://localhost:1313";
     private final String CONN_STR_WITH_UID = "tcp://321364@localhost:1313";
+    private final String TEST_MSG = "message";
 
     private GameServerConnector gsc_dumb;
     private GameServerConnector gsc_spy;
@@ -19,6 +21,8 @@ public class GameServerConnectorTest {
 
     private NetworkConnector nc_fail;
     private NetworkConnector nc_spy;
+    private NetworkConnector nc_bcast;
+    private NetworkConnector nc_echo;
 
     private String nc_spy_scheme;
     private String nc_spy_host;
@@ -27,6 +31,10 @@ public class GameServerConnectorTest {
     private String nc_spy_msg;
     private boolean test;
     private int testi;
+    private String testm;
+
+    private record MsgCmd(String msg) implements Command {}
+    private record EchoCmd(String msg) implements Command {}
 
     @BeforeEach
     void setUp() {
@@ -37,6 +45,7 @@ public class GameServerConnectorTest {
         nc_spy_msg = "";
         test = false;
         testi = 0;
+        testm = "";
 
         nc_spy = new NetworkConnector() {
             @Override
@@ -47,15 +56,17 @@ public class GameServerConnectorTest {
                 nc_spy_userInfo = uri.getUserInfo();
                 nc_spy_msg = "connect";
             }
-
             @Override
             public void disconnect() throws IOException {
                 nc_spy_msg = "disconnect";
             }
-
             @Override
-            public void send(Packet packet) throws IOException {
+            public void sendToServer(Command cmd) throws IOException {
                 nc_spy_msg = "send";
+            }
+            @Override
+            public void onMsgFromServer(Consumer<Command> cmd) {
+                nc_spy_msg = "onMsgFromServer";
             }
         };
 
@@ -69,8 +80,50 @@ public class GameServerConnectorTest {
                 throw new IOException();
             }
             @Override
-            public void send(Packet packet) throws IOException {
+            public void sendToServer(Command cmd) throws IOException {
                 throw new IOException();
+            }
+            @Override
+            public void onMsgFromServer(Consumer<Command> cmd) {
+                throw new RuntimeException();
+            }
+        };
+
+        nc_bcast = new NetworkConnector() {
+            @Override
+            public void connect(URI uri) throws IOException {}
+            @Override
+            public void disconnect() throws IOException {}
+            @Override
+            public void sendToServer(Command cmd) throws IOException {}
+            @Override
+            public void onMsgFromServer(Consumer<Command> cmd) {
+                cmd.accept(new MsgCmd(TEST_MSG));
+            }
+        };
+
+        nc_echo = new NetworkConnector() {
+            private String msg = "";
+            @Override
+            public void connect(URI uri) throws IOException {}
+            @Override
+            public void disconnect() throws IOException {}
+            @Override
+            public void sendToServer(Command cmd) throws IOException {
+                if (cmd instanceof EchoCmd echoCmd) {
+                    msg = echoCmd.msg();
+                }
+            }
+            @Override
+            public void onMsgFromServer(Consumer<Command> cmd) {
+                new Thread(() -> {
+                    try {
+                        Thread.sleep(10);
+                    } catch (InterruptedException e) {
+                        throw new RuntimeException(e);
+                    }
+                    cmd.accept(new EchoCmd(msg));
+                }).start();
             }
         };
 
@@ -182,5 +235,29 @@ public class GameServerConnectorTest {
         test = false;
         gsc_spy.onSuccess(() -> test = true);
         Assertions.assertTrue(test);
+    }
+
+    @Test
+    void can_handle_bcasts_from_server() {
+        testm = "";
+        new GameServerConnector(CONN_STR_MIN,  nc_bcast)
+            .onMsgFromServer((cmd) -> {
+                if (cmd instanceof MsgCmd msgCmd) {
+                    testm = msgCmd.msg;
+                }
+            });
+        Assertions.assertEquals(TEST_MSG, testm);
+    }
+
+    @Test
+    void echo_responds() {
+        new GameServerConnector(CONN_STR_MIN, nc_echo)
+            .onMsgFromServer((cmd) -> {
+                if (cmd instanceof EchoCmd msgCmd) {
+                    Assertions.assertEquals("hello", msgCmd.msg());
+                }
+            })
+            .issueCommand(new EchoCmd("hello"))
+            .onFailure(Assertions::fail);
     }
 }
