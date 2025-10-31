@@ -10,5 +10,5 @@ public interface NetworkConnector {
     void connect(URI uri) throws IOException;
     void disconnect() throws IOException;
     void sendToServer(Command cmd) throws IOException;
-    void onMsgFromServer(Consumer<Command> cmd);
+    void onCmdFromServer(Consumer<Command> cmd);
 }

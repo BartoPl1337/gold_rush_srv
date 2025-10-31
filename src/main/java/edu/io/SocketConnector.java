@@ -7,14 +7,14 @@ import java.util.function.Consumer;
 
 public class SocketConnector implements NetworkConnector {
     private Socket sock;
-    private InputStream sockIn;
-    private OutputStream sockOut;
+    private ObjectInputStream oIn;
+    private ObjectOutputStream oOut;
 
     @Override
     public void connect(URI uri) throws IOException {
         sock = new Socket(uri.getHost(), uri.getPort());
-        sockIn = sock.getInputStream();
-        sockOut = sock.getOutputStream();
+        oOut = new ObjectOutputStream(sock.getOutputStream());
+        oIn = new ObjectInputStream(sock.getInputStream());
     }
 
     @Override
@@ -24,15 +24,17 @@ public class SocketConnector implements NetworkConnector {
 
     @Override
     public void sendToServer(Command cmd) throws IOException {
-        new ObjectOutputStream(sockOut).writeObject(cmd);
-        sockOut.flush();
+        oOut.writeObject(cmd);
+        oOut.flush();
     }
 
     @Override
-    public void onMsgFromServer(Consumer<Command> cmd) {
+    public void onCmdFromServer(Consumer<Command> cmd) {
         Thread.startVirtualThread(() -> {
-            try (var in = new ObjectInputStream(sockIn)) {
-                cmd.accept((Command)in.readObject());
+            try {
+                while (sock.isConnected()) {
+                    cmd.accept((Command) oIn.readObject());
+                }
             }
             catch (Exception e) {
                 throw new RuntimeException(e);

@@ -10,84 +10,72 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 public class SocketConnectorTest {
-    private static final int PORT = 1313;
+    private final int PORT = 1313;
 
+    private volatile int testi;
     private volatile String testm;
 
-    private static ServerSocket serverSocket;
-    private Socket clientSocket;
-    private InputStream sockIn;
-    private OutputStream sockOut;
+    private ServerSocket serverSocket;
+    private ObjectInputStream oIn;
+    private ObjectOutputStream oOut;
 
     private GameServerConnector gsc;
 
-    @BeforeAll
-    static void beforeAll() throws IOException {
-        serverSocket = new ServerSocket(PORT);
-        serverSocket.setSoTimeout(100);
-    }
-
     @BeforeEach
     void beforeEach() throws IOException {
+        serverSocket = new ServerSocket(PORT);
+
         Thread.startVirtualThread(() -> {
-            try {
-                clientSocket = serverSocket.accept();
-                sockIn = clientSocket.getInputStream();
-                sockOut = clientSocket.getOutputStream();
-                handleCmdFromClient();
-            } catch (IOException e) {
-                throw new RuntimeException(e);
+            try (Socket sock = serverSocket.accept()) {
+                oOut = new ObjectOutputStream(sock.getOutputStream());
+                try (var in = new ObjectInputStream(sock.getInputStream())) {
+                    while (sock.isConnected()) {
+                        Object obj = in.readObject();
+                        if (obj instanceof EchoCmd echoCmd) {
+                            sendCmdToClient(echoCmd);
+                        }
+                        oOut.flush();
+                    }
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
             }
         });
+
         gsc = new GameServerConnector(
                 "tcp://localhost:" + PORT,
                 new SocketConnector());
     }
 
-    @AfterAll
-    static void afterAll() throws IOException {
-        serverSocket.close();
+    // --- "server" methods
+    private void sendCmdToClient(Command cmd) throws IOException {
+        oOut.writeObject(cmd);
+        oOut.flush();
     }
 
     @AfterEach
     void afterEach() throws IOException {
-        clientSocket.close();
+        serverSocket.close();
         gsc = null;
     }
 
-    // --- "server" methods
-    private void sendCmdToClient(Command cmd) throws IOException {
-        var objOut = new ObjectOutputStream(sockOut);
-        objOut.writeObject(cmd);
-        sockOut.flush();
-    }
-
-    private void handleCmdFromClient() {
-        Thread.startVirtualThread(() -> {
-            try (var in = new ObjectInputStream(sockIn)) {
-                if (in.readObject() instanceof EchoCmd echoCmd) {
-                    sendCmdToClient(echoCmd);
-                }
-            }
-            catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-        });
-    }
 
     // --- tests
     @Test
-    void can_connect_to_server() throws IOException {
+    void can_connect_to_server() throws IOException, InterruptedException {
+        var cnt = new CountDownLatch(1);
         Assertions.assertDoesNotThrow(() -> {
             gsc.connect();
+            cnt.countDown();
         });
+        cnt.await();
     }
 
     @Test
     void can_receive_cmd_from_server() throws IOException, InterruptedException {
         var cnt = new CountDownLatch(1);
         gsc.connect()
-            .onMsgFromServer(cmd -> {
+            .onCmdFromServer(cmd -> {
                 Assertions.assertDoesNotThrow(() -> {
                     var msgCmd = (MsgCmd) cmd;
                     testm = msgCmd.msg();
@@ -102,18 +90,19 @@ public class SocketConnectorTest {
 
     @Test
     void echoes() throws InterruptedException {
-        var cnt = new CountDownLatch(1);
         gsc.connect()
-            .onMsgFromServer(cmd -> {
+            .onCmdFromServer(cmd -> {
                 Assertions.assertDoesNotThrow(() -> {
                     var echoCmd = (EchoCmd) cmd;
                     testm = echoCmd.msg();
-                    cnt.countDown();
                 });
-            })
-            .issueCommand(new EchoCmd("echo echo echo"));
+            });
 
-        cnt.await(1, TimeUnit.SECONDS);
-        Assertions.assertEquals("echo echo echo", testm);
+        for (var s = "echo"; !s.isEmpty(); s = s.substring(0, s.length()-1)) {
+            gsc.issueCommand(new EchoCmd(s));
+            Thread.sleep(100);
+            Assertions.assertEquals(s, testm);
+            Thread.sleep(100);
+        }
     }
 }

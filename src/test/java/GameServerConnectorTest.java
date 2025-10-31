@@ -62,7 +62,7 @@ public class GameServerConnectorTest {
                 nc_spy_msg = "send";
             }
             @Override
-            public void onMsgFromServer(Consumer<Command> cmd) {
+            public void onCmdFromServer(Consumer<Command> cmd) {
                 nc_spy_msg = "onMsgFromServer";
             }
         };
@@ -81,7 +81,7 @@ public class GameServerConnectorTest {
                 throw new IOException();
             }
             @Override
-            public void onMsgFromServer(Consumer<Command> cmd) {
+            public void onCmdFromServer(Consumer<Command> cmd) {
                 throw new RuntimeException();
             }
         };
@@ -94,7 +94,7 @@ public class GameServerConnectorTest {
             @Override
             public void sendToServer(Command cmd) throws IOException {}
             @Override
-            public void onMsgFromServer(Consumer<Command> cmd) {
+            public void onCmdFromServer(Consumer<Command> cmd) {
                 cmd.accept(new MsgCmd(TEST_MSG));
             }
         };
@@ -112,7 +112,7 @@ public class GameServerConnectorTest {
                 }
             }
             @Override
-            public void onMsgFromServer(Consumer<Command> cmd) {
+            public void onCmdFromServer(Consumer<Command> cmd) {
                 new Thread(() -> {
                     try {
                         Thread.sleep(10);
@@ -238,7 +238,7 @@ public class GameServerConnectorTest {
     void can_handle_bcasts_from_server() {
         testm = "";
         new GameServerConnector(CONN_STR_MIN,  nc_bcast)
-            .onMsgFromServer(cmd -> {
+            .onCmdFromServer(cmd -> {
                 if (cmd instanceof MsgCmd msgCmd) {
                     testm = msgCmd.msg();
                 }
@@ -249,7 +249,7 @@ public class GameServerConnectorTest {
     @Test
     void echo_responds() {
         new GameServerConnector(CONN_STR_MIN, nc_echo)
-            .onMsgFromServer(cmd -> {
+            .onCmdFromServer(cmd -> {
                 if (cmd instanceof EchoCmd msgCmd) {
                     Assertions.assertEquals("hello", msgCmd.msg());
                 }
