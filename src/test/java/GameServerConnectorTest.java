@@ -33,9 +33,6 @@ public class GameServerConnectorTest {
     private int testi;
     private String testm;
 
-    private record MsgCmd(String msg) implements Command {}
-    private record EchoCmd(String msg) implements Command {}
-
     @BeforeEach
     void setUp() {
         nc_spy_scheme = "";
@@ -241,9 +238,9 @@ public class GameServerConnectorTest {
     void can_handle_bcasts_from_server() {
         testm = "";
         new GameServerConnector(CONN_STR_MIN,  nc_bcast)
-            .onMsgFromServer((cmd) -> {
+            .onMsgFromServer(cmd -> {
                 if (cmd instanceof MsgCmd msgCmd) {
-                    testm = msgCmd.msg;
+                    testm = msgCmd.msg();
                 }
             });
         Assertions.assertEquals(TEST_MSG, testm);
@@ -252,7 +249,7 @@ public class GameServerConnectorTest {
     @Test
     void echo_responds() {
         new GameServerConnector(CONN_STR_MIN, nc_echo)
-            .onMsgFromServer((cmd) -> {
+            .onMsgFromServer(cmd -> {
                 if (cmd instanceof EchoCmd msgCmd) {
                     Assertions.assertEquals("hello", msgCmd.msg());
                 }
