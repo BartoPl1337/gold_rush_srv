@@ -1,10 +1,23 @@
-package edu.io;
+package edu.io.net;
 
 import java.io.*;
 import java.net.Socket;
 import java.net.URI;
 import java.util.function.Consumer;
 
+/**
+ * Default implementation of {@link NetworkConnector} that uses TCP
+ * sockets for communication between the client and the game server.
+ * <p>
+ * This class manages the socket connection, handles input and output
+ * streams, and delivers received {@link Command} objects to a
+ * registered listener.
+ * <p>
+ * The connector is thread-safe for concurrent send and receive
+ * operations, but the connection lifecycle methods
+ * ({@code connect()} and {@code disconnect()}) should not be called
+ * concurrently.
+ */
 public class SocketConnector implements NetworkConnector {
     private Socket sock;
     private ObjectInputStream oIn;

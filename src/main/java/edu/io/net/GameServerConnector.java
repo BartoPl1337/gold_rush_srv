@@ -1,4 +1,4 @@
-package edu.io;
+package edu.io.net;
 
 import java.io.IOException;
 import java.net.URI;

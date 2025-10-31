@@ -1,6 +1,6 @@
-import edu.io.Command;
-import edu.io.GameServerConnector;
-import edu.io.NetworkConnector;
+import edu.io.net.Command;
+import edu.io.net.GameServerConnector;
+import edu.io.net.NetworkConnector;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
