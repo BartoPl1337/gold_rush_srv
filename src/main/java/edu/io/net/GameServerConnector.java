@@ -3,6 +3,8 @@ package edu.io.net;
 import java.io.IOException;
 import java.net.URI;
 import java.util.function.Consumer;
+
+import edu.io.net.command.Command;
 import org.jetbrains.annotations.NotNull;
 
 /**

@@ -1,4 +1,4 @@
-import edu.io.net.Command;
+import edu.io.net.command.Command;
 import edu.io.net.GameServerConnector;
 import edu.io.net.NetworkConnector;
 import org.junit.jupiter.api.Assertions;
@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.net.URI;
+import java.util.concurrent.CountDownLatch;
 import java.util.function.Consumer;
 
 public class GameServerConnectorTest {
@@ -101,6 +102,7 @@ public class GameServerConnectorTest {
 
         nc_echo = new NetworkConnector() {
             private String msg = "";
+            private Command command;
             @Override
             public void connect(URI uri) throws IOException {}
             @Override
@@ -108,6 +110,7 @@ public class GameServerConnectorTest {
             @Override
             public void sendToServer(Command cmd) throws IOException {
                 if (cmd instanceof EchoCmd echoCmd) {
+                    command = echoCmd;
                     msg = echoCmd.msg();
                 }
             }
@@ -119,7 +122,7 @@ public class GameServerConnectorTest {
                     } catch (InterruptedException e) {
                         throw new RuntimeException(e);
                     }
-                    cmd.accept(new EchoCmd(msg));
+                    cmd.accept(new EchoCmd(command.id, msg));
                 }).start();
             }
         };
@@ -155,7 +158,7 @@ public class GameServerConnectorTest {
         var rets = new GameServerConnector[] {
                 gsc_dumb.connect(),
                 gsc_dumb.disconnect(),
-                gsc_dumb.issueCommand(new Command() {}),
+                gsc_dumb.issueCommand(new Command(1) {}),
         };
         for (var ret : rets) {
             Assertions.assertEquals(gsc_dumb, ret);
@@ -226,7 +229,7 @@ public class GameServerConnectorTest {
         Assertions.assertDoesNotThrow(() -> {
             gsc_spy
                 .connect()
-                .issueCommand(new Command() {});
+                .issueCommand(new Command(1) {});
         });
         Assertions.assertEquals("send", nc_spy_msg);
         test = false;
@@ -247,14 +250,32 @@ public class GameServerConnectorTest {
     }
 
     @Test
-    void echo_responds() {
+    void echo_responds() throws InterruptedException {
+        var cnt = new CountDownLatch(1);
         new GameServerConnector(CONN_STR_MIN, nc_echo)
             .onCmdFromServer(cmd -> {
                 if (cmd instanceof EchoCmd msgCmd) {
                     Assertions.assertEquals("hello", msgCmd.msg());
+                    cnt.countDown();
                 }
             })
             .issueCommand(new EchoCmd("hello"))
             .onFailure(Assertions::fail);
+        cnt.await();
+    }
+
+    @Test
+    void server_respond_with_same_id() throws InterruptedException {
+        var cnt = new CountDownLatch(1);
+        new GameServerConnector(CONN_STR_MIN, nc_echo)
+                .onCmdFromServer(cmd -> {
+                    if (cmd instanceof EchoCmd msgCmd) {
+                        Assertions.assertEquals(13, msgCmd.id);
+                        cnt.countDown();
+                    }
+                })
+                .issueCommand(new EchoCmd(13, "hello"))
+                .onFailure(Assertions::fail);
+        cnt.await();
     }
 }

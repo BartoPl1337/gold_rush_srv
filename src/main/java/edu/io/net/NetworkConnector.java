@@ -1,5 +1,7 @@
 package edu.io.net;
 
+import edu.io.net.command.Command;
+
 import java.io.IOException;
 import java.net.URI;
 import java.util.function.Consumer;

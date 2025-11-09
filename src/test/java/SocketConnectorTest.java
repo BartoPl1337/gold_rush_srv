@@ -1,4 +1,4 @@
-import edu.io.net.Command;
+import edu.io.net.command.Command;
 import edu.io.net.GameServerConnector;
 import edu.io.net.SocketConnector;
 import org.junit.jupiter.api.*;

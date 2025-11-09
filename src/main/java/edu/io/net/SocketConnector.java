@@ -1,5 +1,7 @@
 package edu.io.net;
 
+import edu.io.net.command.Command;
+
 import java.io.*;
 import java.net.Socket;
 import java.net.URI;
