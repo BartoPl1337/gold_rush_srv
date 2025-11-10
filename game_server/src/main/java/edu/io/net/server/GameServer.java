@@ -17,8 +17,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class GameServer {
-    private static final Logger log = LoggerFactory.getLogger(GameServer.class);
-
     private final int port;
     private static final List<Socket> clients = new CopyOnWriteArrayList<>();
 
@@ -28,7 +26,7 @@ public class GameServer {
 
     public void start() throws IOException {
         try (var serverSocket = new ServerSocket(port)) {
-            log.info("Server started on port {}", port);
+            log().info("Server started on port {}", port);
             try {
                 while (!serverSocket.isClosed()) {
                     Socket socket = serverSocket.accept();
@@ -64,4 +62,7 @@ public class GameServer {
         }
     }
 
+    private static Logger log() {
+        return LoggerFactory.getLogger(GameServer.class);
+    }
 }
