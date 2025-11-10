@@ -21,6 +21,8 @@ import java.util.Objects;
  */
 public class CommandAck extends Command {
 
+    public static final CommandAck NO_ACK = new CommandAck(new Command(0) {}) {};
+
     /** The original command being acknowledged.
      * <p>
      * This field is {@code transient} and will not be serialized,
