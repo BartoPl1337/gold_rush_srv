@@ -1,24 +1,10 @@
-import java.io.ByteArrayOutputStream
-
 plugins {
     java
 }
 
-fun gitCommitCount(): Int {
-    val stdout = ByteArrayOutputStream()
-    project.exec {
-        commandLine("git", "rev-list", "--count", "HEAD")
-        standardOutput = stdout
-        isIgnoreExitValue = true
-    }
-    return stdout.toString().trim().toIntOrNull() ?: 0
-}
-
-val versionMajor: String = rootProject.extra["versionMajor"] as String
-val versionMinor: String = rootProject.extra["versionMinor"] as String
-val versionBuild = gitCommitCount()
-
-version = "$versionMajor.$versionMinor.$versionBuild"
+val versionMajor: String = rootProject.findProperty("versionMajor") as String
+val versionMinor: String = rootProject.findProperty("versionMinor") as String
+val versionFull: String = rootProject.version.toString()
 
 val generatedDir = layout.buildDirectory.dir("generated/sources/version")
 
@@ -26,9 +12,7 @@ val generateVersionClass by tasks.registering {
     val outputDir = generatedDir.get().asFile
     outputs.dir(outputDir)
 
-    inputs.property("versionMajor", versionMajor)
-    inputs.property("versionMinor", versionMinor)
-    inputs.property("versionBuild") { versionBuild }
+    inputs.property("versionFull", versionFull)
 
     doLast {
         val pkg = "edu.io.net"
@@ -38,13 +22,13 @@ val generateVersionClass by tasks.registering {
             package $pkg;
 
             /**
-             * Auto-generated version class
+             * Auto-generated version class.
+             * Shared version for all modules.
              */
             public final class Version {
                 public static final int MAJOR = $versionMajor;
                 public static final int MINOR = $versionMinor;
-                public static final int BUILD = $versionBuild;
-                public static final String FULL = "$version";
+                public static final String FULL = "$versionFull";
             }
         """.trimIndent())
     }
@@ -59,6 +43,7 @@ sourceSets {
 tasks.named("compileJava") {
     dependsOn(generateVersionClass)
 }
+
 
 repositories {
     mavenCentral()

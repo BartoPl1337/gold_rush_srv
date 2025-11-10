@@ -3,7 +3,7 @@ plugins {
     id("maven-publish")
 }
 
-group = "edu.io"
+group = "edu.io.net"
 
 repositories {
     mavenCentral()
