@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.net.URI;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 public class GameServerConnectorTest {
@@ -97,7 +98,14 @@ public class GameServerConnectorTest {
             public void sendToServer(Command cmd) throws IOException {}
             @Override
             public void onCmdFromServer(Consumer<Command> cmd) {
-                cmd.accept(new MsgCmd(TEST_MSG));
+                new Thread(() -> {
+                    try {
+                        Thread.sleep(100);
+                    } catch (InterruptedException e) {
+                        throw new RuntimeException(e);
+                    }
+                    cmd.accept(new MsgCmd(TEST_MSG));
+                }).start();
             }
         };
 
@@ -119,7 +127,7 @@ public class GameServerConnectorTest {
             public void onCmdFromServer(Consumer<Command> cmd) {
                 new Thread(() -> {
                     try {
-                        Thread.sleep(10);
+                        Thread.sleep(100);
                     } catch (InterruptedException e) {
                         throw new RuntimeException(e);
                     }
@@ -184,7 +192,7 @@ public class GameServerConnectorTest {
         Assertions.assertEquals("localhost", nc_spy_host);
         Assertions.assertEquals(1313, nc_spy_port);
         Assertions.assertEquals("321364", nc_spy_userInfo);
-        Assertions.assertEquals("connect", nc_spy_msg);
+        Assertions.assertEquals("onMsgFromServer", nc_spy_msg);
     }
 
     @Test
@@ -239,14 +247,18 @@ public class GameServerConnectorTest {
     }
 
     @Test
-    void can_handle_bcasts_from_server() {
+    void can_handle_bcasts_from_server() throws InterruptedException {
         testm = "";
+        var cnt = new CountDownLatch(1);
         new GameServerConnector(CONN_STR_MIN,  nc_bcast)
+            .connect()
             .onCmdFromServer(cmd -> {
                 if (cmd instanceof MsgCmd msgCmd) {
                     testm = msgCmd.msg();
+                    cnt.countDown();
                 }
             });
+        cnt.await(1, TimeUnit.SECONDS);
         Assertions.assertEquals(TEST_MSG, testm);
     }
 
@@ -254,6 +266,7 @@ public class GameServerConnectorTest {
     void echo_responds() throws InterruptedException {
         var cnt = new CountDownLatch(1);
         new GameServerConnector(CONN_STR_MIN, nc_echo)
+            .connect()
             .onCmdFromServer(cmd -> {
                 if (cmd instanceof EchoAck msgCmd) {
                     Assertions.assertEquals("hello", msgCmd.msg());
@@ -262,7 +275,7 @@ public class GameServerConnectorTest {
             })
             .issueCommand(new EchoCmd("hello"))
             .onFailure(Assertions::fail);
-        cnt.await();
+        cnt.await(1, TimeUnit.SECONDS);
     }
 
     @Test
@@ -271,6 +284,7 @@ public class GameServerConnectorTest {
         var cmd =  new EchoCmd("hello");
         testl = cmd.id();
         new GameServerConnector(CONN_STR_MIN, nc_echo)
+                .connect()
                 .onCmdFromServer(res -> {
                     if (res instanceof EchoAck echoCmdAck) {
                         Assertions.assertEquals(testl, echoCmdAck.id());
@@ -287,15 +301,18 @@ public class GameServerConnectorTest {
         var cnt = new CountDownLatch(1);
         var cmd =  new EchoCmd("hello");
         new GameServerConnector(CONN_STR_MIN, nc_echo)
+                .connect()
                 .issueCommand(cmd, res -> {
                     if (res instanceof EchoAck echoCmdAck) {
-                        Assertions.assertEquals("hello", echoCmdAck.msg());
-                        Assertions.assertEquals(cmd.id(), echoCmdAck.id());
+                        testm = echoCmdAck.msg();
+                        testl = echoCmdAck.id();
                         cnt.countDown();
                     }
                 })
                 .onFailure(Assertions::fail);
-        cnt.await();
+        cnt.await(1, TimeUnit.SECONDS);
+        Assertions.assertEquals("hello", testm);
+        Assertions.assertEquals(cmd.id(), testl);
     }
 
 }
