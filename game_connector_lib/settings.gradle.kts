@@ -1,1 +1,0 @@
-rootProject.name = "game_connector_lib"
