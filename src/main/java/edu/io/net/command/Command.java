@@ -24,6 +24,8 @@ import java.io.Serializable;
  */
 public abstract class Command implements Serializable {
 
+    public static final Command NO_CMD = new Command() {};
+
     @Serial
     private static final long serialVersionUID = 1L;
 
