@@ -12,6 +12,9 @@ dependencies {
     implementation(project(":game_common"))
     implementation(project(":game_connector_lib"))
 
+    implementation("org.slf4j:slf4j-api:2.0.16")
+    runtimeOnly("ch.qos.logback:logback-classic:1.5.13")
+
     testImplementation("org.awaitility:awaitility:4.2.1")
     testImplementation(platform("org.junit:junit-bom:5.10.0"))
     testImplementation("org.junit.jupiter:junit-jupiter")
