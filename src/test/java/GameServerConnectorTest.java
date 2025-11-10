@@ -33,6 +33,7 @@ public class GameServerConnectorTest {
     private boolean test;
     private int testi;
     private String testm;
+    private long testl;
 
     @BeforeEach
     void setUp() {
@@ -122,7 +123,7 @@ public class GameServerConnectorTest {
                     } catch (InterruptedException e) {
                         throw new RuntimeException(e);
                     }
-                    cmd.accept(new EchoCmd(command.id, msg));
+                    cmd.accept(new EchoAck(command.id(), msg));
                 }).start();
             }
         };
@@ -158,7 +159,7 @@ public class GameServerConnectorTest {
         var rets = new GameServerConnector[] {
                 gsc_dumb.connect(),
                 gsc_dumb.disconnect(),
-                gsc_dumb.issueCommand(new Command(1) {}),
+                gsc_dumb.issueCommand(new Command() {}),
         };
         for (var ret : rets) {
             Assertions.assertEquals(gsc_dumb, ret);
@@ -229,7 +230,7 @@ public class GameServerConnectorTest {
         Assertions.assertDoesNotThrow(() -> {
             gsc_spy
                 .connect()
-                .issueCommand(new Command(1) {});
+                .issueCommand(new Command() {});
         });
         Assertions.assertEquals("send", nc_spy_msg);
         test = false;
@@ -254,7 +255,7 @@ public class GameServerConnectorTest {
         var cnt = new CountDownLatch(1);
         new GameServerConnector(CONN_STR_MIN, nc_echo)
             .onCmdFromServer(cmd -> {
-                if (cmd instanceof EchoCmd msgCmd) {
+                if (cmd instanceof EchoAck msgCmd) {
                     Assertions.assertEquals("hello", msgCmd.msg());
                     cnt.countDown();
                 }
@@ -267,15 +268,34 @@ public class GameServerConnectorTest {
     @Test
     void server_respond_with_same_id() throws InterruptedException {
         var cnt = new CountDownLatch(1);
+        var cmd =  new EchoCmd("hello");
+        testl = cmd.id();
         new GameServerConnector(CONN_STR_MIN, nc_echo)
-                .onCmdFromServer(cmd -> {
-                    if (cmd instanceof EchoCmd msgCmd) {
-                        Assertions.assertEquals(13, msgCmd.id);
+                .onCmdFromServer(res -> {
+                    if (res instanceof EchoAck echoCmdAck) {
+                        Assertions.assertEquals(testl, echoCmdAck.id());
                         cnt.countDown();
                     }
                 })
-                .issueCommand(new EchoCmd(13, "hello"))
+                .issueCommand(cmd)
                 .onFailure(Assertions::fail);
         cnt.await();
     }
+
+    @Test
+    void echo_responds_using_handler() throws InterruptedException {
+        var cnt = new CountDownLatch(1);
+        var cmd =  new EchoCmd("hello");
+        new GameServerConnector(CONN_STR_MIN, nc_echo)
+                .issueCommand(cmd, res -> {
+                    if (res instanceof EchoAck echoCmdAck) {
+                        Assertions.assertEquals("hello", echoCmdAck.msg());
+                        Assertions.assertEquals(cmd.id(), echoCmdAck.id());
+                        cnt.countDown();
+                    }
+                })
+                .onFailure(Assertions::fail);
+        cnt.await();
+    }
+
 }

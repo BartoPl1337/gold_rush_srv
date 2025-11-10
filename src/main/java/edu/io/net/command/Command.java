@@ -4,36 +4,65 @@ import java.io.Serial;
 import java.io.Serializable;
 
 /**
- * Represents a serializable command that can be transmitted between
- * the game client and the server.
+ * Base class for all serializable game commands exchanged between
+ * the client and the server.
  * <p>
- * Each instance of this class corresponds to a single action or
- * instruction to be executed remotely. The command contains a unique
- * identifier that can be used to match requests and responses or to
- * track command execution in distributed environments.
+ * Each command represents a specific action or instruction to be
+ * executed remotely. Commands carry a unique identifier that allows
+ * the system to track requests and responses, detect duplicates, or
+ * correlate acknowledgements in asynchronous communication.
  * <p>
- * Commands are designed to be lightweight, immutable data carriers
+ * Subclasses should define additional fields representing command
+ * parameters or payloads and may override their serialization logic
+ * if needed.
+ * <p>
+ * Commands are intended to be immutable, lightweight data carriers
  * following the Command design pattern.
  * <p>
- * This class implements {@link Serializable}, allowing command
- * objects to be transferred over a network connection or persisted
- * for later replay.
+ * This class implements {@link Serializable}, allowing commands to
+ * be transmitted over a network or persisted for later replay.
  */
-public class Command implements Serializable {
+public abstract class Command implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
 
-    /** Unique identifier of the command instance. */
-    public final long id;
+    /** Unique identifier of this command instance. */
+    private final long id;
+
+    /**
+     * Constructs a new {@code Command} with an automatically
+     * generated identifier.
+     * <p>
+     * The identifier is derived from the current system time in
+     * milliseconds and can be used to distinguish this command
+     * instance from others.
+     */
+    public Command() {
+        this.id = System.currentTimeMillis();
+    }
 
     /**
      * Constructs a new {@code Command} with the specified identifier.
+     * <p>
+     * This constructor is typically used when recreating commands
+     * received from remote peers or restoring persisted state.
      *
-     * @param id unique identifier of this command
+     * @param id unique identifier to assign to this command
      */
     public Command(long id) {
         this.id = id;
     }
-}
 
+    /**
+     * Returns the unique identifier of this command.
+     * <p>
+     * This ID can be used to correlate requests with corresponding
+     * responses or track command lifecycle events.
+     *
+     * @return unique identifier of the command
+     */
+    public long id() {
+        return id;
+    }
+}

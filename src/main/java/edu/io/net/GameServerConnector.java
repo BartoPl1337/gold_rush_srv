@@ -2,21 +2,29 @@ package edu.io.net;
 
 import java.io.IOException;
 import java.net.URI;
+import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 import edu.io.net.command.Command;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Represents the main entry point of game networking.
+ * Represents the main entry point for game networking.
  * <p>
  * This connector manages communication between the game client and
- * the remote game server. It provides a high-level API to establish
- * a connection, send commands, and handle messages or connection
- * events.
+ * the remote server. It provides a high-level API to:
+ * <ul>
+ *   <li>establish and close connections,</li>
+ *   <li>send commands,</li>
+ *   <li>handle incoming commands or responses.</li>
+ * </ul>
  * <p>
  * Instances of this class are typically injected into game logic
  * components that require network interaction.
+ * <p>
+ * Supports sending commands with optional response handlers using
+ * unique command IDs.
  *
  * @author Olek Lamża
  */
@@ -24,31 +32,20 @@ public class GameServerConnector {
     private final URI uri;
     private final NetworkConnector netConnector;
 
+    private final ConcurrentHashMap<Long, Consumer<Command>> pendingCommands =
+            new ConcurrentHashMap<>();
+
     private State state;
     private Status status;
+    private @NotNull Consumer<Command> cmdFromSrvHandler = (cmd) -> {};
 
-    // state of the connector: can be connected or not
-    private enum State {
-        DISCONNECTED,
-        CONNECTED
-    }
+    private enum State { DISCONNECTED, CONNECTED }
 
-    // status of the last operation
-    // note: before operation must be NONE
-    // set back to NONE in onSuccess and onFailure before run action
-    private enum Status {
-        NONE,
-        OK,
-        ERROR
-    }
+    private enum Status { NONE, OK, ERROR }
 
     /**
-     * Creates a new {@code GameServerConnector} instance for the given
-     * connection string.
-     * <p>
-     * This constructor creates a connector using a stub
-     * {@link NetworkConnector} implementation that does not actually
-     * perform any network communication.
+     * Creates a new {@code GameServerConnector} with a stub network
+     * connector that does not perform real communication.
      * <p>
      * Expected format of the connection string: {@code userid@host:port}
      *
@@ -59,41 +56,26 @@ public class GameServerConnector {
     }
 
     /**
-     * Creates a new {@code GameServerConnector} instance with a custom
-     * network connector.
+     * Creates a new {@code GameServerConnector} with a custom network
+     * connector.
      *
-     * @param connString RFC 2396–compliant connection string,
-     *                   e.g. {@code user@localhost:8080}
-     * @param netConnector instance of {@link NetworkConnector}
-     *                     responsible for low-level I/O operations
+     * @param connString RFC 2396–compliant connection string, e.g.
+     *                   {@code user@localhost:8080}
+     * @param netConnector low-level network connector
      * @throws IllegalArgumentException if the connection string is
-     *                                  invalid or malformed
+     *                                  invalid
      */
     public GameServerConnector(
             @NotNull String connString,
             @NotNull NetworkConnector netConnector) {
         uri = parseAndValidateConnString(connString);
-        this.netConnector = netConnector;
         state = State.DISCONNECTED;
         status = Status.NONE;
+        this.netConnector = netConnector;
     }
 
     /**
-     * Registers a callback that will be invoked when a command is
-     * received from the server.
-     *
-     * @param cmdHandler consumer that handles incoming {@link Command} objects
-     * @return this {@code GameServerConnector} instance for method
-     *         chaining
-     */
-    public GameServerConnector onCmdFromServer(
-            @NotNull Consumer<Command> cmdHandler) {
-        netConnector.onCmdFromServer(cmdHandler);
-        return this;
-    }
-
-    /**
-     * Checks whether the connector is currently connected to the server.
+     * Checks whether the connector is currently connected.
      *
      * @return {@code true} if connected; {@code false} otherwise
      */
@@ -102,23 +84,25 @@ public class GameServerConnector {
     }
 
     /**
-     * Attempts to establish a connection to the remote server.
+     * Attempts to establish a connection to the server.
      * <p>
-     * If the connection is successful, the internal state is updated to
-     * {@code CONNECTED}. If an I/O error occurs, the state remains
-     * {@code DISCONNECTED} and the last status is marked as
-     * {@code ERROR}.
+     * Registers a handler to dispatch incoming commands to either
+     * pending command callbacks or the general handler.
      *
-     * @return this {@code GameServerConnector} instance for method
-     *         chaining
+     * @return this connector for method chaining
      */
     public GameServerConnector connect() {
         try {
             netConnector.connect(uri);
+            netConnector.onCmdFromServer(cmd -> {
+                Objects.requireNonNullElse(
+                        pendingCommands.remove(cmd.id()),
+                        cmdFromSrvHandler
+                ).accept(cmd);
+            });
             state = State.CONNECTED;
             status = Status.OK;
-        }
-        catch (IOException e) {
+        } catch (IOException e) {
             state = State.DISCONNECTED;
             status = Status.ERROR;
         }
@@ -126,21 +110,17 @@ public class GameServerConnector {
     }
 
     /**
-     * Closes the connection to the server if it is currently open.
+     * Closes the connection to the server.
      * <p>
-     * On successful disconnection, the connector's state becomes
-     * {@code DISCONNECTED} and status is set to {@code OK}.
-     * If an error occurs, the status is set to {@code ERROR}.
+     * Updates state and status according to success or failure.
      *
-     * @return this {@code GameServerConnector} instance for method
-     *         chaining
+     * @return this connector for method chaining
      */
     public GameServerConnector disconnect() {
         try {
             netConnector.disconnect();
             status = Status.OK;
-        }
-        catch (IOException e) {
+        } catch (IOException e) {
             status = Status.ERROR;
         }
         state = State.DISCONNECTED;
@@ -148,37 +128,65 @@ public class GameServerConnector {
     }
 
     /**
-     * Sends a command to the remote server.
-     * <p>
-     * This method uses the underlying {@link NetworkConnector} to
-     * perform the actual network transmission. If the operation fails,
-     * the connector's status is set to {@code ERROR}.
+     * Sends a command to the server without expecting a response.
      *
-     * @param cmd command to be sent to the server
-     * @return this {@code GameServerConnector} instance for method
-     *         chaining
+     * @param cmd command to send
+     * @return this connector for method chaining
+     * @throws RuntimeException if sending fails
      */
     public GameServerConnector issueCommand(@NotNull Command cmd) {
         try {
             netConnector.sendToServer(cmd);
             status = Status.OK;
-        }
-        catch (Exception e) {
+        } catch (Exception e) {
             status = Status.ERROR;
+            throw new RuntimeException(e);
         }
         return this;
     }
 
     /**
-     * Executes a callback if the most recent operation completed
-     * successfully.
-     * <p>
-     * After the callback is executed, the status is reset to
-     * {@code NONE}.
+     * Sends a command to the server and registers a callback for its
+     * response.
      *
-     * @param action runnable to execute upon success
-     * @return this {@code GameServerConnector} instance for method
-     *         chaining
+     * @param cmd command to send
+     * @param onResponse callback invoked when a response with the same
+     *                   ID is received
+     * @return this connector for method chaining
+     * @throws RuntimeException if sending fails
+     */
+    public GameServerConnector issueCommand(
+            @NotNull Command cmd,
+            @NotNull Consumer<Command> onResponse) {
+        try {
+            issueCommand(cmd);
+            pendingCommands.put(cmd.id(), onResponse);
+            return this;
+        } catch (RuntimeException e) {
+            throw e;
+        }
+    }
+
+    /**
+     * Registers a general handler for all commands received from the
+     * server that do not match a pending command ID.
+     *
+     * @param cmdHandler callback for incoming commands
+     * @return this connector for method chaining
+     */
+    public GameServerConnector onCmdFromServer(
+            @NotNull Consumer<Command> cmdHandler) {
+        this.cmdFromSrvHandler = cmdHandler;
+        return this;
+    }
+
+    /**
+     * Executes a callback if the last operation succeeded.
+     * <p>
+     * Resets status to {@code NONE} after running the callback.
+     *
+     * @param action runnable to execute on success
+     * @return this connector for method chaining
      */
     public GameServerConnector onSuccess(@NotNull Runnable action) {
         if (status == Status.OK) {
@@ -189,14 +197,12 @@ public class GameServerConnector {
     }
 
     /**
-     * Executes a callback if the most recent operation failed.
+     * Executes a callback if the last operation failed.
      * <p>
-     * After the callback is executed, the status is reset to
-     * {@code NONE}.
+     * Resets status to {@code NONE} after running the callback.
      *
-     * @param action runnable to execute upon failure
-     * @return this {@code GameServerConnector} instance for method
-     *         chaining
+     * @param action runnable to execute on failure
+     * @return this connector for method chaining
      */
     public GameServerConnector onFailure(@NotNull Runnable action) {
         if (status == Status.ERROR) {
@@ -206,7 +212,7 @@ public class GameServerConnector {
         return this;
     }
 
-    // ---
+    // --- internal stub connector ---
     private static class DumbNetworkConnector implements NetworkConnector {
         @Override
         public void connect(URI uri) throws IOException {}
@@ -228,10 +234,8 @@ public class GameServerConnector {
                 throw new IllegalArgumentException();
             }
             return uri;
-        }
-        catch (RuntimeException e) {
-            throw new IllegalArgumentException(
-                    "Invalid connection string", e);
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException("Invalid connection string", e);
         }
     }
 }
