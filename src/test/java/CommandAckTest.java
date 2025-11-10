@@ -48,4 +48,5 @@ public class CommandAckTest {
     void empty_resCmd_is_not_null() {
         Assertions.assertNotNull(new CommandAck(reqCmd).resCmd());
     }
+
 }

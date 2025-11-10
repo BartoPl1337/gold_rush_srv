@@ -1,3 +1,5 @@
+import java.io.ByteArrayOutputStream
+
 plugins {
     id("java-library")
     id("maven-publish")
@@ -5,10 +7,51 @@ plugins {
 
 group = "edu.io"
 
-val major = 1
-val minor = 0
-val buildNumber = "git rev-list --count HEAD".runCommand().trim()
-version = "$major.$minor.$buildNumber"
+val versionMajor: String by project
+val versionMinor: String by project
+
+fun gitCommitCount(): Int {
+    val stdout = ByteArrayOutputStream()
+    exec {
+        commandLine("git", "rev-list", "--count", "HEAD")
+        standardOutput = stdout
+        isIgnoreExitValue = true
+    }
+    return stdout.toString().trim().toIntOrNull() ?: 0
+}
+
+val versionBuild = gitCommitCount()
+version = "$versionMajor.$versionMinor.$versionBuild"
+
+val generatedDir = layout.buildDirectory.dir("generated/sources/version")
+
+val generateVersionClass by tasks.registering {
+    val outputDir = generatedDir.get().asFile
+    outputs.dir(outputDir)
+    doLast {
+        val pkg = "edu.io.net"
+        val file = file("${outputDir}/${pkg.replace('.', '/')}/Version.java")
+        file.parentFile.mkdirs()
+        file.writeText(
+            """
+            package $pkg;
+
+            public final class Version {
+                public static final int MAJOR = $versionMajor;
+                public static final int MINOR = $versionMinor;
+                public static final int BUILD = $versionBuild;
+                public static final String FULL = "${project.version}";
+            }
+            """.trimIndent()
+        )
+    }
+}
+
+sourceSets {
+    named("main") {
+        java.srcDir(generatedDir)
+    }
+}
 
 repositories {
     mavenCentral()
@@ -20,6 +63,14 @@ java {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
 }
+
+tasks.named("compileJava") {
+    dependsOn(generateVersionClass)
+}
+tasks.named("sourcesJar") {
+    dependsOn(generateVersionClass)
+}
+
 
 tasks.javadoc {
     isFailOnError = false
@@ -43,11 +94,11 @@ tasks.test {
     useJUnitPlatform()
 }
 
-//---
-fun String.runCommand(): String {
-    return ProcessBuilder(*this.split("\\s".toRegex()).toTypedArray())
-        .redirectErrorStream(true)
-        .start()
-        .inputStream.bufferedReader()
-        .readText()
-}
+////---
+//fun String.runCommand(): String {
+//    return ProcessBuilder(*this.split("\\s".toRegex()).toTypedArray())
+//        .redirectErrorStream(true)
+//        .start()
+//        .inputStream.bufferedReader()
+//        .readText()
+//}
