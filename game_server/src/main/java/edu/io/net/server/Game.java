@@ -12,6 +12,7 @@ import java.util.Objects;
 public class Game {
     private final Map<String, Player> players = new LinkedHashMap<>();
     private Thread thread;
+    public final long gameStartedTimestamp = System.currentTimeMillis();
 
     public Command.Status addPlayer(
             @NotNull String clientId,

@@ -159,19 +159,41 @@ public class ServerTest {
     @Test
     void cannot_leave_game_if_not_connected() {
         issueCommandAndThen(new JoinGame.Cmd("ziutek"), joinAck -> {
-            if (joinAck.resCmd() instanceof JoinGame.CmdRe joinGameCmdRe) {
-                var leaveCmd = new LeaveGame.Cmd();
-                issueCommandAndThen(leaveCmd, leave1Ack -> {
-                    issueCommandAndThen(leaveCmd, leave2Ack -> {
-                        Assertions.assertEquals(
-                                LeaveGame.CmdRe.Status.CLIENT_NOT_CONNECTED,
-                                leave2Ack.resCmd().status());
-                    });
+            var leaveCmd = new LeaveGame.Cmd();
+            issueCommandAndThen(leaveCmd, leave1Ack -> {
+                issueCommandAndThen(leaveCmd, leave2Ack -> {
+                    Assertions.assertEquals(
+                            LeaveGame.CmdRe.Status.CLIENT_NOT_CONNECTED,
+                            leave2Ack.resCmd().status());
                 });
-            }
+            });
         });
     }
 
+    @Test
+    void can_get_info_after_join() {
+        issueCommandAndThen(new JoinGame.Cmd("ziutek"), joinAck -> {
+            issueCommandAndThen(new GetInfo.Cmd(), ack -> {
+                Assertions.assertEquals(
+                        CommandRe.Status.OK,
+                        ack.resCmd().status()
+                );
+            });
+        });
+    }
 
+    @Test
+    void cannot_get_info_if_not_joined() {
+        issueCommandAndThen(new GetInfo.Cmd(), ack -> {
+            Assertions.assertEquals(
+                    CommandRe.Status.CLIENT_NOT_FOUND,
+                    ack.resCmd().status()
+            );
+            Assertions.assertEquals(
+                    GetInfo.CmdRe.Info.EMPTY,
+                    ((GetInfo.CmdRe)ack.resCmd()).info
+            );
+        });
+    }
 
 }

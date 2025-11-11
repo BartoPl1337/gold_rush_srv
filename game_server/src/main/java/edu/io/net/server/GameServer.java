@@ -73,9 +73,8 @@ public class GameServer {
                     case Echo.Cmd cmd -> doEcho(cmd);
                     case Handshake.Cmd cmd -> doHandshake(cmd);
                     case JoinGame.Cmd cmd -> doJoinGame(socket, cmd);
-                    case LeaveGame.Cmd cmd -> {
-                        yield doLeaveGame(socket, cmd);
-                    }
+                    case LeaveGame.Cmd cmd -> doLeaveGame(socket, cmd);
+                    case GetInfo.Cmd cmd -> doGetInfo(socket, cmd);
                     default -> {
                         log().error("Unknown command: {}", reqCmd);
                         yield CommandAck.NO_ACK ;
@@ -110,10 +109,16 @@ public class GameServer {
         return new CommandAck(cmd, new Handshake.CmdRe(status));
     }
 
+    /**
+     *
+     */
     private @NotNull CommandAck doEcho(@NotNull Echo.Cmd cmd) {
         return new CommandAck(cmd, new Echo.CmdRe(CommandRe.Status.OK, cmd.msg));
     }
 
+    /**
+     *
+     */
     private @NotNull CommandAck doJoinGame(
             @NotNull Socket socket,
             @NotNull JoinGame.Cmd cmd) {
@@ -136,6 +141,28 @@ public class GameServer {
            clients.put(socket, new ClientEntry());
         }
         return new CommandAck(cmd, new LeaveGame.CmdRe(status));
+    }
+
+    private @NotNull CommandAck doGetInfo(
+            @NotNull Socket socket,
+            @NotNull GetInfo.Cmd cmd) {
+        Command.Status status;
+        GetInfo.CmdRe.Info info;
+        var ce = clients.get(socket);
+        if (ce == null || ce.clientId.isBlank()) {
+            status = CommandRe.Status.CLIENT_NOT_FOUND;
+            info = GetInfo.CmdRe.Info.EMPTY;
+        }
+        else {
+            status = CommandRe.Status.OK;
+            info = new GetInfo.CmdRe.Info(
+                    ce.clientId(),
+                    ce.timestamp(),
+                    game.gameStartedTimestamp
+            );
+        }
+        return new CommandAck(cmd,
+                new GetInfo.CmdRe(status, info));
     }
 
     // ---

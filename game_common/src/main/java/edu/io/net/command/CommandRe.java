@@ -11,6 +11,7 @@ public abstract class CommandRe extends Command {
     public enum Status implements Command.Status {
         OK("OK"),
         INTERNAL_ERROR("Internal error"),
+        CLIENT_NOT_FOUND("Client not found"),
         ;
         public final String msg;
         private Status(String msg) {

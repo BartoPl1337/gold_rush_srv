@@ -10,14 +10,15 @@ a PATCH number, it uses the number of commits since the last major version tag.
 ## [1.0 Unreleased] - 2025-11-11
 
 ### Added
-- `LeaveGameCmd` and `LeaveGameCmdRe`
-- `JoinGameCmd` and `JoinGameCmdRe`
-- `HandshakeCmd` and `HandshakeCmdRe`
+- `GetInfo*` command classes
+- `LeaveGame*` command classes
+- `JoinGame*` command classes
+- `Handshake*` command classes
 - server logger
 
 ### Fixed
 
 ## [0.*.*] - 2025-11-10
-- `EchoCmd` command class
+- `Echo*` command classes
 - basic functionality of the server
 - project structure: 3 separate modules (lib, server, common)
