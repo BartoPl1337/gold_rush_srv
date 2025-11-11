@@ -122,7 +122,7 @@ public class ServerTest {
     @Test
     void cannot_join_twice() {
         var cmd = new JoinGameCmd("ziutek");
-        issueCommandAndThen(cmd, (_) -> {});
+        issueCommandAndThen(cmd, (ack) -> {});
         issueCommandAndThen(cmd, (ack) -> {
             Assertions.assertEquals(
                     JoinGameCmdRe.Status.ALREADY_CONNECTED,
@@ -164,7 +164,7 @@ public class ServerTest {
         issueCommandAndThen(new JoinGameCmd("ziutek"), joinAck -> {
             if (joinAck.resCmd() instanceof JoinGameCmdRe joinGameCmdRe) {
                 var leaveCmd = new LeaveGameCmd(joinGameCmdRe.clientId);
-                issueCommandAndThen(leaveCmd, _ -> {
+                issueCommandAndThen(leaveCmd, leave1Ack -> {
                     issueCommandAndThen(leaveCmd, leave2Ack -> {
                         Assertions.assertEquals(
                                 LeaveGameCmdRe.Status.CLIENT_NOT_CONNECTED,

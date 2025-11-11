@@ -1,5 +1,6 @@
 import edu.io.net.command.Command;
 import edu.io.net.command.CommandAck;
+import edu.io.net.command.CommandRe;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,7 +39,7 @@ public class CommandAckTest {
 
     @Test
     void can_get_resCmd() {
-        var resCmd = new Command() {};
+        var resCmd = new CommandRe(CommandRe.Status.OK); {};
         Assertions.assertEquals(
                 resCmd,
                 new CommandAck(reqCmd, resCmd).resCmd());
