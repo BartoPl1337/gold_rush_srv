@@ -62,12 +62,12 @@ public class ServerTest {
 
     @Test
     void echo_responds() {
-        var cmd = new EchoCmd("hello");
+        var cmd = new Echo.Cmd("hello");
         gsc.issueCommand(cmd, resp::set);
         await().atMost(1, SECONDS)
             .untilAsserted(() -> {
                 if ((resp.get() instanceof CommandAck res)
-                    && (res.resCmd() instanceof EchoCmdRe echoCmdRe)) {
+                    && (res.resCmd() instanceof Echo.CmdRe echoCmdRe)) {
                     Assertions.assertEquals(cmd.msg, echoCmdRe.msg);
                 }
                 else Assertions.fail();
@@ -76,11 +76,11 @@ public class ServerTest {
 
     @Test
     void handshake_successful() {
-        var cmd = new HandshakeCmd(
+        var cmd = new Handshake.Cmd(
                 "%d.%d".formatted(Version.MAJOR, Version.MINOR));
         issueCommandAndThen(cmd, (ack) -> {
             Assertions.assertEquals(
-                    HandshakeCmdRe.Status.OK,
+                    Handshake.CmdRe.Status.OK,
                     ack.resCmd().status()
             );
         });
@@ -88,10 +88,10 @@ public class ServerTest {
 
     @Test
     void handshake_failed_when_version_is_too_low() {
-        var cmd = new HandshakeCmd("0.1");
+        var cmd = new Handshake.Cmd("0.1");
         issueCommandAndThen(cmd, (ack) -> {
             Assertions.assertEquals(
-                    HandshakeCmdRe.Status.LIB_VERSION_TOO_LOW,
+                    Handshake.CmdRe.Status.LIB_VERSION_TOO_LOW,
                     ack.resCmd().status()
             );
         });
@@ -99,10 +99,10 @@ public class ServerTest {
 
     @Test
     void handshake_failed_when_version_is_malformed() {
-        var cmd = new HandshakeCmd("3");
+        var cmd = new Handshake.Cmd("3");
         issueCommandAndThen(cmd, (ack) -> {
             Assertions.assertEquals(
-                    HandshakeCmdRe.Status.LIB_VERSION_MALFORMED,
+                    Handshake.CmdRe.Status.LIB_VERSION_MALFORMED,
                     ack.resCmd().status()
             );
         });
@@ -110,10 +110,10 @@ public class ServerTest {
 
     @Test
     void join_player_successful() {
-        var cmd = new JoinGameCmd("ziutek");
+        var cmd = new JoinGame.Cmd("ziutek");
         issueCommandAndThen(cmd, (ack) -> {
             Assertions.assertEquals(
-                    JoinGameCmdRe.Status.OK,
+                    JoinGame.CmdRe.Status.OK,
                     ack.resCmd().status()
             );
         });
@@ -121,11 +121,11 @@ public class ServerTest {
 
     @Test
     void cannot_join_twice() {
-        var cmd = new JoinGameCmd("ziutek");
+        var cmd = new JoinGame.Cmd("ziutek");
         issueCommandAndThen(cmd, (ack) -> {});
         issueCommandAndThen(cmd, (ack) -> {
             Assertions.assertEquals(
-                    JoinGameCmdRe.Status.ALREADY_CONNECTED,
+                    JoinGame.CmdRe.Status.ALREADY_CONNECTED,
                     ack.resCmd().status()
             );
         });
@@ -133,9 +133,9 @@ public class ServerTest {
 
     @Test
     void after_joining_player_get_clientId() {
-        var cmd = new JoinGameCmd("ziutek");
+        var cmd = new JoinGame.Cmd("ziutek");
         issueCommandAndThen(cmd, (ack) -> {
-            if (ack.resCmd() instanceof JoinGameCmdRe joinGameCmdRe) {
+            if (ack.resCmd() instanceof JoinGame.CmdRe joinGameCmdRe) {
                 Assertions.assertNotNull(joinGameCmdRe.clientId);
                 Assertions.assertFalse(joinGameCmdRe.clientId.isBlank());
             }
@@ -144,14 +144,14 @@ public class ServerTest {
 
     @Test
     void player_can_leave_game() {
-        var joinCmd = new JoinGameCmd("ziutek");
+        var joinCmd = new JoinGame.Cmd("ziutek");
         issueCommandAndThen(joinCmd, (joinAck) -> {
-            if (joinAck.resCmd() instanceof JoinGameCmdRe joinGameCmdRe) {
+            if (joinAck.resCmd() instanceof JoinGame.CmdRe joinGameCmdRe) {
                 var clientId = joinGameCmdRe.clientId;
-                var leaveCmd = new LeaveGameCmd(clientId);
+                var leaveCmd = new LeaveGame.Cmd(clientId);
                 issueCommandAndThen(leaveCmd, leaveRe -> {
                     Assertions.assertEquals(
-                            LeaveGameCmdRe.Status.OK,
+                            LeaveGame.CmdRe.Status.OK,
                             leaveRe.resCmd().status()
                     );
                 });
@@ -161,13 +161,13 @@ public class ServerTest {
 
     @Test
     void cannot_leave_game_if_not_connected() {
-        issueCommandAndThen(new JoinGameCmd("ziutek"), joinAck -> {
-            if (joinAck.resCmd() instanceof JoinGameCmdRe joinGameCmdRe) {
-                var leaveCmd = new LeaveGameCmd(joinGameCmdRe.clientId);
+        issueCommandAndThen(new JoinGame.Cmd("ziutek"), joinAck -> {
+            if (joinAck.resCmd() instanceof JoinGame.CmdRe joinGameCmdRe) {
+                var leaveCmd = new LeaveGame.Cmd(joinGameCmdRe.clientId);
                 issueCommandAndThen(leaveCmd, leave1Ack -> {
                     issueCommandAndThen(leaveCmd, leave2Ack -> {
                         Assertions.assertEquals(
-                                LeaveGameCmdRe.Status.CLIENT_NOT_CONNECTED,
+                                LeaveGame.CmdRe.Status.CLIENT_NOT_CONNECTED,
                                 leave2Ack.resCmd().status());
                     });
                 });

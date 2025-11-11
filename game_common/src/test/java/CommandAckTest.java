@@ -39,7 +39,7 @@ public class CommandAckTest {
 
     @Test
     void can_get_resCmd() {
-        var resCmd = new CommandRe(CommandRe.Status.OK); {};
+        var resCmd = new CommandRe(CommandRe.Status.OK) {};
         Assertions.assertEquals(
                 resCmd,
                 new CommandAck(reqCmd, resCmd).resCmd());

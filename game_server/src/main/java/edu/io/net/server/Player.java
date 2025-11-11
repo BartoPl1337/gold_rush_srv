@@ -1,13 +1,13 @@
 package edu.io.net.server;
 
-import edu.io.net.command.JoinGameCmd;
+import edu.io.net.command.JoinGame;
 
 import java.util.Objects;
 
 public class Player {
     private String name;
 
-    public Player(JoinGameCmd cmd) {
+    public Player(JoinGame.Cmd cmd) {
         Objects.requireNonNull(cmd);
         name = cmd.name;
     }

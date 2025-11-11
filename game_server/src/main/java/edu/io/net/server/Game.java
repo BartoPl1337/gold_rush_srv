@@ -1,8 +1,8 @@
 package edu.io.net.server;
 
 import edu.io.net.command.Command;
-import edu.io.net.command.JoinGameCmdRe;
-import edu.io.net.command.LeaveGameCmdRe;
+import edu.io.net.command.JoinGame;
+import edu.io.net.command.LeaveGame;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.LinkedHashMap;
@@ -19,19 +19,19 @@ public class Game {
         Objects.requireNonNull(clientId);
         Objects.requireNonNull(player);
         if (null != players.putIfAbsent(clientId, player)) {
-            return JoinGameCmdRe.Status.ALREADY_CONNECTED;
+            return JoinGame.CmdRe.Status.ALREADY_CONNECTED;
         }
 
-        return JoinGameCmdRe.Status.OK;
+        return JoinGame.CmdRe.Status.OK;
     }
 
     public Command.Status removePlayer(
             @NotNull String clientId) {
         Objects.requireNonNull(clientId);
         if (null == players.remove(clientId)) {
-            return LeaveGameCmdRe.Status.CLIENT_NOT_CONNECTED;
+            return LeaveGame.CmdRe.Status.CLIENT_NOT_CONNECTED;
         }
-        return LeaveGameCmdRe.Status.OK;
+        return LeaveGame.CmdRe.Status.OK;
     }
 
     /**

@@ -57,10 +57,10 @@ public class GameServer {
                 var reqCmd = in.readObject();
                 log().info("Req: {}", reqCmd);
                 var res = switch (reqCmd) {
-                    case EchoCmd cmd -> doEcho(cmd);
-                    case HandshakeCmd cmd -> doHandshake(cmd);
-                    case JoinGameCmd cmd -> doJoinGame(socket, cmd);
-                    case LeaveGameCmd cmd -> doLeaveGame(cmd);
+                    case Echo.Cmd cmd -> doEcho(cmd);
+                    case Handshake.Cmd cmd -> doHandshake(cmd);
+                    case JoinGame.Cmd cmd -> doJoinGame(socket, cmd);
+                    case LeaveGame.Cmd cmd -> doLeaveGame(cmd);
                     default -> {
                         log().error("Unknown command: {}", reqCmd);
                         yield CommandAck.NO_ACK ;
@@ -77,8 +77,8 @@ public class GameServer {
         }
     }
 
-    private @NotNull CommandAck doHandshake(@NotNull HandshakeCmd cmd) {
-        var status = HandshakeCmdRe.Status.OK;
+    private @NotNull CommandAck doHandshake(@NotNull Handshake.Cmd cmd) {
+        var status = Handshake.CmdRe.Status.OK;
         var vs = Objects.requireNonNullElse(cmd.connectorVersion, "");
         Pattern pattern = Pattern.compile("^(\\d+)\\.(\\d+)(?:\\.\\d+)?$");
         Matcher matcher = pattern.matcher(vs);
@@ -86,30 +86,30 @@ public class GameServer {
             int major = Integer.parseInt(matcher.group(1));
 //            int minor = Integer.parseInt(matcher.group(2));
             if (major < Version.MAJOR) {
-                status = HandshakeCmdRe.Status.LIB_VERSION_TOO_LOW;
+                status = Handshake.CmdRe.Status.LIB_VERSION_TOO_LOW;
             }
         }
         else {
-            status = HandshakeCmdRe.Status.LIB_VERSION_MALFORMED;
+            status = Handshake.CmdRe.Status.LIB_VERSION_MALFORMED;
         }
-        return new CommandAck(cmd, new HandshakeCmdRe(status));
+        return new CommandAck(cmd, new Handshake.CmdRe(status));
     }
 
-    private @NotNull CommandAck doEcho(@NotNull EchoCmd cmd) {
-        return new CommandAck(cmd, new EchoCmdRe(CommandRe.Status.OK, cmd.msg));
+    private @NotNull CommandAck doEcho(@NotNull Echo.Cmd cmd) {
+        return new CommandAck(cmd, new Echo.CmdRe(CommandRe.Status.OK, cmd.msg));
     }
 
     private @NotNull CommandAck doJoinGame(
             @NotNull Socket socket,
-            @NotNull JoinGameCmd cmd) {
+            @NotNull JoinGame.Cmd cmd) {
         var clientId = computeClientId(socket);
         var status = game.addPlayer(clientId, new Player(cmd));
-        return new CommandAck(cmd, new JoinGameCmdRe(status, clientId));
+        return new CommandAck(cmd, new JoinGame.CmdRe(status, clientId));
     }
 
-    private @NotNull CommandAck doLeaveGame(@NotNull LeaveGameCmd cmd) {
+    private @NotNull CommandAck doLeaveGame(@NotNull LeaveGame.Cmd cmd) {
         var status = game.removePlayer(cmd.clientId);
-        return new CommandAck(cmd, new LeaveGameCmdRe(status));
+        return new CommandAck(cmd, new LeaveGame.CmdRe(status));
     }
 
     // ---

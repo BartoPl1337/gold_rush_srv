@@ -2,7 +2,7 @@ package edu.io.net.command;
 
 import java.util.Objects;
 
-public class CommandRe extends Command {
+public abstract class CommandRe extends Command {
     private final Command.Status status;
 
     public static final CommandRe NO_CMD =
