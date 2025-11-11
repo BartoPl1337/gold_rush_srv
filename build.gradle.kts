@@ -4,16 +4,6 @@ plugins {
     base
 }
 
-fun gitCommitCount(): Int {
-    val stdout = ByteArrayOutputStream()
-    exec {
-        commandLine("git", "rev-list", "--count", "HEAD")
-        standardOutput = stdout
-        isIgnoreExitValue = true
-    }
-    return stdout.toString().trim().toIntOrNull() ?: 0
-}
-
 val versionMajor: String by project
 val versionMinor: String by project
 val versionBuild = gitCommitCount()
@@ -35,3 +25,13 @@ allprojects {
 }
 
 println("Building version: $version")
+
+fun gitCommitCount(): Int {
+    val stdout = ByteArrayOutputStream()
+    exec {
+        commandLine("git", "rev-list", "--count", "v$versionMajor.0..HEAD")
+        standardOutput = stdout
+        isIgnoreExitValue = true
+    }
+    return stdout.toString().trim().toIntOrNull() ?: 0
+}
