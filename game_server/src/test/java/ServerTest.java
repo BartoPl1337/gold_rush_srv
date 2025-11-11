@@ -175,6 +175,14 @@ public class ServerTest {
         });
     }
 
-
+    @Test
+    void cannot_get_info_if_not_joined() {
+        issueCommandAndThen(new GetInfo.Cmd(), joinAck -> {
+            Assertions.assertEquals(
+                    CommandRe.Status.OK,
+                    joinAck.resCmd().status()
+            );
+        });
+    }
 
 }

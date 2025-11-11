@@ -38,7 +38,6 @@ public class GameServer {
             try {
                 while (!serverSocket.isClosed()) {
                     Socket socket = serverSocket.accept();
-                    // thread per client
                     Thread.startVirtualThread(() -> handleClient(socket));
                 }
             } catch (IOException e) {
@@ -84,7 +83,7 @@ public class GameServer {
         Matcher matcher = pattern.matcher(vs);
         if (matcher.matches()) {
             int major = Integer.parseInt(matcher.group(1));
-//            int minor = Integer.parseInt(matcher.group(2));
+            //int minor = Integer.parseInt(matcher.group(2));
             if (major < Version.MAJOR) {
                 status = Handshake.CmdRe.Status.LIB_VERSION_TOO_LOW;
             }
@@ -95,10 +94,16 @@ public class GameServer {
         return new CommandAck(cmd, new Handshake.CmdRe(status));
     }
 
+    /**
+     *
+     */
     private @NotNull CommandAck doEcho(@NotNull Echo.Cmd cmd) {
         return new CommandAck(cmd, new Echo.CmdRe(CommandRe.Status.OK, cmd.msg));
     }
 
+    /**
+     *
+     */
     private @NotNull CommandAck doJoinGame(
             @NotNull Socket socket,
             @NotNull JoinGame.Cmd cmd) {
@@ -107,6 +112,9 @@ public class GameServer {
         return new CommandAck(cmd, new JoinGame.CmdRe(status, clientId));
     }
 
+    /**
+     *
+     */
     private @NotNull CommandAck doLeaveGame(@NotNull LeaveGame.Cmd cmd) {
         var status = game.removePlayer(cmd.clientId);
         return new CommandAck(cmd, new LeaveGame.CmdRe(status));
