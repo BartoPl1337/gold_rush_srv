@@ -7,14 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 The versioning system is based on [Semantic Versioning](https://semver.org/spec/v2.0.0.html), but instead of
 a PATCH number, it uses the number of commits since the last major version tag.
 
-## [0.2 Unreleased] - 2025-11-11
+## [1.0 Unreleased] - 2025-11-11
 
 ### Added
 
-- 
+- `HandshakeCmd` and `HandshakeReCmd`
+- server logger
 
 ### Fixed
 
-## [0.1.23] - 2025-11-10
-- basic functionality of the server
+## [0.x.y] - 2025-11-10
 - `EchoCmd` command class
+- basic functionality of the server
+- project structure: 3 separate modules (lib, server, common)

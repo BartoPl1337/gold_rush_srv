@@ -10,4 +10,10 @@ public class EchoCmd extends Command {
     public String msg() {
         return msg;
     }
+
+    @Override
+    public String toString() {
+        return "EchoCmd{msg='%s'}"
+                .formatted(msg);
+    }
 }
