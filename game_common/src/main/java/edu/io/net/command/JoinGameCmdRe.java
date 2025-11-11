@@ -1,6 +1,6 @@
 package edu.io.net.command;
 
-public class JoinPlayerCmdRe extends Command {
+public class JoinGameCmdRe extends Command {
 
     public final Command.Status status;
 
@@ -14,12 +14,12 @@ public class JoinPlayerCmdRe extends Command {
         }
     }
 
-    public JoinPlayerCmdRe(Command.Status status) {
+    public JoinGameCmdRe(Command.Status status) {
         this.status = status;
     }
 
     @Override
     public String toString() {
-        return "JoinPlayerCmdRe{status='%s'}".formatted(status);
+        return "JoinGameCmdRe{status='%s'}".formatted(status);
     }
 }

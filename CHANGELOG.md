@@ -10,7 +10,8 @@ a PATCH number, it uses the number of commits since the last major version tag.
 ## [1.0 Unreleased] - 2025-11-11
 
 ### Added
-- `JoinPlayerCmd` and `JoinPlayerCmdRe`
+- `LeaveGameCmd` and `LeaveGameCmdRe`
+- `JoinGameCmd` and `JoinGameCmdRe`
 - `HandshakeCmd` and `HandshakeCmdRe`
 - server logger
 

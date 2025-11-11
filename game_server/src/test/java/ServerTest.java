@@ -6,7 +6,6 @@ import edu.io.net.server.GameServer;
 import org.junit.jupiter.api.*;
 
 import java.io.IOException;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
@@ -116,12 +115,12 @@ public class ServerTest {
 
     @Test
     void join_player_successful() {
-        var cmd = new JoinPlayerCmd("ziutek");
+        var cmd = new JoinGameCmd("ziutek");
         issueCommandAndThen(cmd, (ack) -> {
-            if (ack.resCmd() instanceof JoinPlayerCmdRe joinPlayerCmdRe) {
+            if (ack.resCmd() instanceof JoinGameCmdRe joinGameCmdRe) {
                 Assertions.assertEquals(
-                        JoinPlayerCmdRe.Status.OK,
-                        joinPlayerCmdRe.status
+                        JoinGameCmdRe.Status.OK,
+                        joinGameCmdRe.status
                 );
             };
         });
@@ -129,13 +128,13 @@ public class ServerTest {
 
     @Test
     void cannot_join_twice() {
-        var cmd = new JoinPlayerCmd("ziutek");
+        var cmd = new JoinGameCmd("ziutek");
         issueCommandAndThen(cmd, (_) -> {});
         issueCommandAndThen(cmd, (ack) -> {
-            if (ack.resCmd() instanceof JoinPlayerCmdRe joinPlayerCmdRe) {
+            if (ack.resCmd() instanceof JoinGameCmdRe joinGameCmdRe) {
                 Assertions.assertEquals(
-                        JoinPlayerCmdRe.Status.NAME_ALREADY_EXISTS,
-                        joinPlayerCmdRe.status
+                        JoinGameCmdRe.Status.NAME_ALREADY_EXISTS,
+                        joinGameCmdRe.status
                 );
             }
         });

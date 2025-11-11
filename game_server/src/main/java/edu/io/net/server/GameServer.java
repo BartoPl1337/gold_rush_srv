@@ -14,7 +14,6 @@ import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -60,7 +59,7 @@ public class GameServer {
                 var res = switch (reqCmd) {
                     case EchoCmd echoCmd -> new CommandAck(echoCmd, echoCmd);
                     case HandshakeCmd cmd -> doHandshake(cmd);
-                    case JoinPlayerCmd cmd -> doJoinPlayer(socket, cmd);
+                    case JoinGameCmd cmd -> doJoinPlayer(socket, cmd);
                     default -> CommandAck.NO_ACK;
                 };
                 out.writeObject(res);
@@ -94,18 +93,18 @@ public class GameServer {
 
     private @NotNull CommandAck doJoinPlayer(
             @NotNull Socket socket,
-            @NotNull JoinPlayerCmd cmd) {
-        Command.Status status = JoinPlayerCmdRe.Status.OK;
+            @NotNull JoinGameCmd cmd) {
+        Command.Status status = JoinGameCmdRe.Status.OK;
         try {
             game.addPlayer(computeClientId(socket), new Player(cmd));
         }
         catch (IllegalArgumentException | IllegalStateException e) {
-            status = JoinPlayerCmdRe.Status.NAME_ALREADY_EXISTS;
+            status = JoinGameCmdRe.Status.NAME_ALREADY_EXISTS;
         }
         catch (Exception e) {
             status = CmdRe.Status.COMMAND_ERROR;
         }
-        return new CommandAck(cmd, new JoinPlayerCmdRe(status));
+        return new CommandAck(cmd, new JoinGameCmdRe(status));
     }
 
     private @NotNull String computeClientId(@NotNull Socket clientSocket) {
