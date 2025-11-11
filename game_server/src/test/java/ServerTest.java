@@ -67,8 +67,8 @@ public class ServerTest {
         await().atMost(1, SECONDS)
             .untilAsserted(() -> {
                 if ((resp.get() instanceof CommandAck res)
-                    && (res.resCmd() instanceof EchoCmd echoCmd)) {
-                    Assertions.assertEquals(cmd.msg, echoCmd.msg);
+                    && (res.resCmd() instanceof EchoCmdRe echoCmdRe)) {
+                    Assertions.assertEquals(cmd.msg, echoCmdRe.msg);
                 }
                 else Assertions.fail();
             });
@@ -79,11 +79,10 @@ public class ServerTest {
         var cmd = new HandshakeCmd(
                 "%d.%d".formatted(Version.MAJOR, Version.MINOR));
         issueCommandAndThen(cmd, (ack) -> {
-            if (ack.resCmd() instanceof HandshakeCmdRe handshakeReCmd) {
-                Assertions.assertEquals(
-                        HandshakeCmdRe.Status.OK,
-                        handshakeReCmd.status);
-            }
+            Assertions.assertEquals(
+                    HandshakeCmdRe.Status.OK,
+                    ack.resCmd().status()
+            );
         });
     }
 
@@ -91,12 +90,10 @@ public class ServerTest {
     void handshake_failed_when_version_is_too_low() {
         var cmd = new HandshakeCmd("0.1");
         issueCommandAndThen(cmd, (ack) -> {
-            if (ack.resCmd() instanceof HandshakeCmdRe handshakeReCmd) {
-                Assertions.assertEquals(
-                        HandshakeCmdRe.Status.LIB_VERSION_TOO_LOW,
-                        handshakeReCmd.status
-                );
-            }
+            Assertions.assertEquals(
+                    HandshakeCmdRe.Status.LIB_VERSION_TOO_LOW,
+                    ack.resCmd().status()
+            );
         });
     }
 
@@ -104,12 +101,10 @@ public class ServerTest {
     void handshake_failed_when_version_is_malformed() {
         var cmd = new HandshakeCmd("3");
         issueCommandAndThen(cmd, (ack) -> {
-            if (ack.resCmd() instanceof HandshakeCmdRe handshakeCmdRe) {
-                Assertions.assertEquals(
-                        HandshakeCmdRe.Status.LIB_VERSION_MALFORMED,
-                        handshakeCmdRe.status
-                );
-            }
+            Assertions.assertEquals(
+                    HandshakeCmdRe.Status.LIB_VERSION_MALFORMED,
+                    ack.resCmd().status()
+            );
         });
     }
 
@@ -117,12 +112,10 @@ public class ServerTest {
     void join_player_successful() {
         var cmd = new JoinGameCmd("ziutek");
         issueCommandAndThen(cmd, (ack) -> {
-            if (ack.resCmd() instanceof JoinGameCmdRe joinGameCmdRe) {
-                Assertions.assertEquals(
-                        JoinGameCmdRe.Status.OK,
-                        joinGameCmdRe.status
-                );
-            };
+            Assertions.assertEquals(
+                    JoinGameCmdRe.Status.OK,
+                    ack.resCmd().status()
+            );
         });
     }
 
@@ -131,13 +124,57 @@ public class ServerTest {
         var cmd = new JoinGameCmd("ziutek");
         issueCommandAndThen(cmd, (_) -> {});
         issueCommandAndThen(cmd, (ack) -> {
+            Assertions.assertEquals(
+                    JoinGameCmdRe.Status.ALREADY_CONNECTED,
+                    ack.resCmd().status()
+            );
+        });
+    }
+
+    @Test
+    void after_joining_player_get_clientId() {
+        var cmd = new JoinGameCmd("ziutek");
+        issueCommandAndThen(cmd, (ack) -> {
             if (ack.resCmd() instanceof JoinGameCmdRe joinGameCmdRe) {
-                Assertions.assertEquals(
-                        JoinGameCmdRe.Status.NAME_ALREADY_EXISTS,
-                        joinGameCmdRe.status
-                );
+                Assertions.assertNotNull(joinGameCmdRe.clientId);
+                Assertions.assertFalse(joinGameCmdRe.clientId.isBlank());
             }
         });
     }
+
+    @Test
+    void player_can_leave_game() {
+        var joinCmd = new JoinGameCmd("ziutek");
+        issueCommandAndThen(joinCmd, (joinAck) -> {
+            if (joinAck.resCmd() instanceof JoinGameCmdRe joinGameCmdRe) {
+                var clientId = joinGameCmdRe.clientId;
+                var leaveCmd = new LeaveGameCmd(clientId);
+                issueCommandAndThen(leaveCmd, leaveRe -> {
+                    Assertions.assertEquals(
+                            LeaveGameCmdRe.Status.OK,
+                            leaveRe.resCmd().status()
+                    );
+                });
+            }
+        });
+    }
+
+    @Test
+    void cannot_leave_game_if_not_connected() {
+        issueCommandAndThen(new JoinGameCmd("ziutek"), joinAck -> {
+            if (joinAck.resCmd() instanceof JoinGameCmdRe joinGameCmdRe) {
+                var leaveCmd = new LeaveGameCmd(joinGameCmdRe.clientId);
+                issueCommandAndThen(leaveCmd, _ -> {
+                    issueCommandAndThen(leaveCmd, leave2Ack -> {
+                        Assertions.assertEquals(
+                                LeaveGameCmdRe.Status.CLIENT_NOT_CONNECTED,
+                                leave2Ack.resCmd().status());
+                    });
+                });
+            }
+        });
+    }
+
+
 
 }

@@ -2,9 +2,7 @@ package edu.io.net.command;
 
 import edu.io.net.Version;
 
-public class HandshakeCmdRe extends Command {
-    public final Command.Status status;
-
+public class HandshakeCmdRe extends CommandRe {
     public enum Status implements Command.Status {
         OK("Welcome to the game!"),
         LIB_VERSION_TOO_LOW("Upgrade library to version %d.%d.x"
@@ -20,11 +18,11 @@ public class HandshakeCmdRe extends Command {
     }
 
     public HandshakeCmdRe(Command.Status status) {
-        this.status = status;
+        super(status);
     }
 
     @Override
     public String toString() {
-        return "HandshakeReCmd{status=%s}".formatted(status);
+        return "HandshakeReCmd{status=%s}".formatted(status());
     }
 }

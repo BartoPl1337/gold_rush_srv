@@ -17,7 +17,7 @@ a PATCH number, it uses the number of commits since the last major version tag.
 
 ### Fixed
 
-## [0.x.y] - 2025-11-10
+## [0.*.*] - 2025-11-10
 - `EchoCmd` command class
 - basic functionality of the server
 - project structure: 3 separate modules (lib, server, common)

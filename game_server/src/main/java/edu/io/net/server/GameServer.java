@@ -57,10 +57,14 @@ public class GameServer {
                 var reqCmd = in.readObject();
                 log().info("Req: {}", reqCmd);
                 var res = switch (reqCmd) {
-                    case EchoCmd echoCmd -> new CommandAck(echoCmd, echoCmd);
+                    case EchoCmd cmd -> doEcho(cmd);
                     case HandshakeCmd cmd -> doHandshake(cmd);
-                    case JoinGameCmd cmd -> doJoinPlayer(socket, cmd);
-                    default -> CommandAck.NO_ACK;
+                    case JoinGameCmd cmd -> doJoinGame(socket, cmd);
+                    case LeaveGameCmd cmd -> doLeaveGame(cmd);
+                    default -> {
+                        log().error("Unknown command: {}", reqCmd);
+                        yield CommandAck.NO_ACK ;
+                    }
                 };
                 out.writeObject(res);
                 out.flush();
@@ -91,22 +95,24 @@ public class GameServer {
         return new CommandAck(cmd, new HandshakeCmdRe(status));
     }
 
-    private @NotNull CommandAck doJoinPlayer(
-            @NotNull Socket socket,
-            @NotNull JoinGameCmd cmd) {
-        Command.Status status = JoinGameCmdRe.Status.OK;
-        try {
-            game.addPlayer(computeClientId(socket), new Player(cmd));
-        }
-        catch (IllegalArgumentException | IllegalStateException e) {
-            status = JoinGameCmdRe.Status.NAME_ALREADY_EXISTS;
-        }
-        catch (Exception e) {
-            status = CmdRe.Status.COMMAND_ERROR;
-        }
-        return new CommandAck(cmd, new JoinGameCmdRe(status));
+    private @NotNull CommandAck doEcho(@NotNull EchoCmd cmd) {
+        return new CommandAck(cmd, new EchoCmdRe(CommandRe.Status.OK, cmd.msg));
     }
 
+    private @NotNull CommandAck doJoinGame(
+            @NotNull Socket socket,
+            @NotNull JoinGameCmd cmd) {
+        var clientId = computeClientId(socket);
+        var status = game.addPlayer(clientId, new Player(cmd));
+        return new CommandAck(cmd, new JoinGameCmdRe(status, clientId));
+    }
+
+    private @NotNull CommandAck doLeaveGame(@NotNull LeaveGameCmd cmd) {
+        var status = game.removePlayer(cmd.clientId);
+        return new CommandAck(cmd, new LeaveGameCmdRe(status));
+    }
+
+    // ---
     private @NotNull String computeClientId(@NotNull Socket clientSocket) {
         return "%x".formatted(clientSocket.hashCode());
     }

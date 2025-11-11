@@ -21,7 +21,8 @@ import java.util.Objects;
  */
 public class CommandAck extends Command {
 
-    public static final CommandAck NO_ACK = new CommandAck(new Command(0) {}) {};
+    public static final CommandAck NO_ACK =
+            new CommandAck(new CommandRe(CommandRe.Status.OK) {}) {};
 
     /** The original command being acknowledged.
      * <p>
@@ -34,7 +35,7 @@ public class CommandAck extends Command {
     /**
      * The response command associated with the acknowledgement.
      */
-    private final Command resCmd;
+    private final CommandRe resCmd;
 
     /**
      * Constructs a new acknowledgement for the specified request
@@ -49,7 +50,7 @@ public class CommandAck extends Command {
      * @throws NullPointerException if {@code reqCmd} is {@code null}
      */
     public CommandAck(@NotNull Command reqCmd) {
-        this(reqCmd, Command.NO_CMD);
+        this(reqCmd, CommandRe.NO_CMD);
     }
 
     /**
@@ -65,7 +66,7 @@ public class CommandAck extends Command {
      */
     public CommandAck(
             @NotNull Command reqCmd,
-            @NotNull Command resCmd) {
+            @NotNull CommandRe resCmd) {
         super(reqCmd.id());
         this.reqCmd = Objects.requireNonNull(reqCmd);
         this.resCmd = Objects.requireNonNull(resCmd);
@@ -90,7 +91,7 @@ public class CommandAck extends Command {
      *
      * @return associated response command
      */
-    public Command resCmd() {
+    public CommandRe resCmd() {
         return resCmd;
     }
 }
