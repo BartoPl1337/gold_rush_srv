@@ -146,16 +146,13 @@ public class ServerTest {
     void player_can_leave_game() {
         var joinCmd = new JoinGame.Cmd("ziutek");
         issueCommandAndThen(joinCmd, (joinAck) -> {
-            if (joinAck.resCmd() instanceof JoinGame.CmdRe joinGameCmdRe) {
-                var clientId = joinGameCmdRe.clientId;
-                var leaveCmd = new LeaveGame.Cmd(clientId);
-                issueCommandAndThen(leaveCmd, leaveRe -> {
-                    Assertions.assertEquals(
-                            LeaveGame.CmdRe.Status.OK,
-                            leaveRe.resCmd().status()
-                    );
-                });
-            }
+            var leaveCmd = new LeaveGame.Cmd();
+            issueCommandAndThen(leaveCmd, leaveRe -> {
+                Assertions.assertEquals(
+                        LeaveGame.CmdRe.Status.OK,
+                        leaveRe.resCmd().status()
+                );
+            });
         });
     }
 
@@ -163,7 +160,7 @@ public class ServerTest {
     void cannot_leave_game_if_not_connected() {
         issueCommandAndThen(new JoinGame.Cmd("ziutek"), joinAck -> {
             if (joinAck.resCmd() instanceof JoinGame.CmdRe joinGameCmdRe) {
-                var leaveCmd = new LeaveGame.Cmd(joinGameCmdRe.clientId);
+                var leaveCmd = new LeaveGame.Cmd();
                 issueCommandAndThen(leaveCmd, leave1Ack -> {
                     issueCommandAndThen(leaveCmd, leave2Ack -> {
                         Assertions.assertEquals(

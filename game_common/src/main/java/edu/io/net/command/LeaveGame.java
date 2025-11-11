@@ -5,17 +5,11 @@ import org.jetbrains.annotations.NotNull;
 public class LeaveGame {
 
     public static class Cmd extends Command {
-        public final @NotNull String clientId;
-
-        public Cmd(@NotNull String clientId) {
-            this.clientId = clientId;
-        }
+        public Cmd() {}
 
         @Override
         public String toString() {
-            return "LeaveGameCmd{" +
-                    "clientId='" + clientId + '\'' +
-                    '}';
+            return "LeaveGameCmd{}";
         }
     }
 
