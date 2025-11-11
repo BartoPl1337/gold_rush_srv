@@ -6,6 +6,7 @@ import edu.io.net.server.GameServer;
 import org.junit.jupiter.api.*;
 
 import java.io.IOException;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
@@ -14,8 +15,10 @@ import static org.awaitility.Awaitility.await;
 
 public class ServerTest {
     private static Thread thread;
+
     private static final int PORT = 1313;
     private static final String connStr = "tcp://localhost:" + PORT;
+
     private GameServerConnector gsc;
     private AtomicReference<Command> resp;
 
@@ -43,7 +46,7 @@ public class ServerTest {
 
     }
 
-    private void issueCommandAndAssert(Command cmd, Consumer<CommandAck> code) {
+    private void issueCommandAndThen(Command cmd, Consumer<CommandAck> code) {
         gsc.issueCommand(cmd, resp::set);
         await().atMost(1, SECONDS)
                 .untilAsserted(() -> {
@@ -66,7 +69,7 @@ public class ServerTest {
             .untilAsserted(() -> {
                 if ((resp.get() instanceof CommandAck res)
                     && (res.resCmd() instanceof EchoCmd echoCmd)) {
-                    Assertions.assertEquals(cmd.msg(), echoCmd.msg());
+                    Assertions.assertEquals(cmd.msg, echoCmd.msg);
                 }
                 else Assertions.fail();
             });
@@ -76,10 +79,10 @@ public class ServerTest {
     void handshake_successful() {
         var cmd = new HandshakeCmd(
                 "%d.%d".formatted(Version.MAJOR, Version.MINOR));
-        issueCommandAndAssert(cmd, (ack) -> {
-            if (ack.resCmd() instanceof HandshakeReCmd handshakeReCmd) {
+        issueCommandAndThen(cmd, (ack) -> {
+            if (ack.resCmd() instanceof HandshakeCmdRe handshakeReCmd) {
                 Assertions.assertEquals(
-                        HandshakeReCmd.Status.OK,
+                        HandshakeCmdRe.Status.OK,
                         handshakeReCmd.status);
             }
         });
@@ -88,10 +91,10 @@ public class ServerTest {
     @Test
     void handshake_failed_when_version_is_too_low() {
         var cmd = new HandshakeCmd("0.1");
-        issueCommandAndAssert(cmd, (ack) -> {
-            if (ack.resCmd() instanceof HandshakeReCmd handshakeReCmd) {
+        issueCommandAndThen(cmd, (ack) -> {
+            if (ack.resCmd() instanceof HandshakeCmdRe handshakeReCmd) {
                 Assertions.assertEquals(
-                        HandshakeReCmd.Status.LIB_VERSION_TOO_LOW,
+                        HandshakeCmdRe.Status.LIB_VERSION_TOO_LOW,
                         handshakeReCmd.status
                 );
             }
@@ -101,11 +104,38 @@ public class ServerTest {
     @Test
     void handshake_failed_when_version_is_malformed() {
         var cmd = new HandshakeCmd("3");
-        issueCommandAndAssert(cmd, (ack) -> {
-            if (ack.resCmd() instanceof HandshakeReCmd handshakeReCmd) {
+        issueCommandAndThen(cmd, (ack) -> {
+            if (ack.resCmd() instanceof HandshakeCmdRe handshakeCmdRe) {
                 Assertions.assertEquals(
-                        HandshakeReCmd.Status.LIB_VERSION_MALFORMED,
-                        handshakeReCmd.status
+                        HandshakeCmdRe.Status.LIB_VERSION_MALFORMED,
+                        handshakeCmdRe.status
+                );
+            }
+        });
+    }
+
+    @Test
+    void join_player_successful() {
+        var cmd = new JoinPlayerCmd("ziutek");
+        issueCommandAndThen(cmd, (ack) -> {
+            if (ack.resCmd() instanceof JoinPlayerCmdRe joinPlayerCmdRe) {
+                Assertions.assertEquals(
+                        JoinPlayerCmdRe.Status.OK,
+                        joinPlayerCmdRe.status
+                );
+            };
+        });
+    }
+
+    @Test
+    void cannot_join_twice() {
+        var cmd = new JoinPlayerCmd("ziutek");
+        issueCommandAndThen(cmd, (_) -> {});
+        issueCommandAndThen(cmd, (ack) -> {
+            if (ack.resCmd() instanceof JoinPlayerCmdRe joinPlayerCmdRe) {
+                Assertions.assertEquals(
+                        JoinPlayerCmdRe.Status.NAME_ALREADY_EXISTS,
+                        joinPlayerCmdRe.status
                 );
             }
         });

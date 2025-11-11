@@ -33,6 +33,11 @@ public abstract class Command implements Serializable {
     private final long id;
 
     /**
+     *
+     */
+    public interface Status {}
+
+    /**
      * Constructs a new {@code Command} with an automatically
      * generated identifier.
      * <p>

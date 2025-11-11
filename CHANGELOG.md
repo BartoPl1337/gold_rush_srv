@@ -10,8 +10,8 @@ a PATCH number, it uses the number of commits since the last major version tag.
 ## [1.0 Unreleased] - 2025-11-11
 
 ### Added
-
-- `HandshakeCmd` and `HandshakeReCmd`
+- `JoinPlayerCmd` and `JoinPlayerCmdRe`
+- `HandshakeCmd` and `HandshakeCmdRe`
 - server logger
 
 ### Fixed
