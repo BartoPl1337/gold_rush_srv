@@ -24,7 +24,7 @@ public class JoinGame {
             ALREADY_CONNECTED("Player already connected!"),
             ;
             public final String msg;
-            private Status(String msg) {
+            Status(String msg) {
                 this.msg = msg;
             }
         }

@@ -1,7 +1,5 @@
 package edu.io.net.command;
 
-import org.jetbrains.annotations.NotNull;
-
 public class LeaveGame {
 
     public static class Cmd extends Command {
@@ -19,7 +17,7 @@ public class LeaveGame {
             CLIENT_NOT_CONNECTED("Player with the given id is not connected!"),
             ;
             public final String msg;
-            private Status(String msg) {
+            Status(String msg) {
                 this.msg = msg;
             }
         }
