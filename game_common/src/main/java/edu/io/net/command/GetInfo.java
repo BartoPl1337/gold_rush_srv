@@ -7,6 +7,11 @@ public class GetInfo {
     public static class Cmd extends Command {
         public Cmd() {
         }
+
+        @Override
+        public String toString() {
+            return "GetInfoCmd{}";
+        }
     }
 
     public static class CmdRe extends CommandRe {
@@ -23,6 +28,11 @@ public class GetInfo {
         public CmdRe(Command.Status status, Info info) {
             super(status);
             this.info = info;
+        }
+
+        @Override
+        public String toString() {
+            return "GetInfoCmdRe{" + info.toString() + "}";
         }
     }
 }
