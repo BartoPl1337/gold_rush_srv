@@ -1,5 +1,9 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+
 plugins {
     id("java")
+    id("application")
+    id("com.github.johnrengelman.shadow") version "8.1.1"
 }
 
 group = "edu.io.net"
@@ -24,4 +28,23 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+}
+
+val mainClassName = "edu.io.net.server.Main"
+
+application {
+    mainClass.set(mainClassName)
+}
+
+tasks.withType<ShadowJar> {
+    archiveVersion.set(project .version.toString())
+    archiveClassifier.set("all")
+
+    manifest {
+        attributes["Main-Class"] = mainClassName
+    }
+}
+
+tasks.named("shadowJar") {
+    dependsOn(tasks.named("classes"))
 }

@@ -1,4 +1,6 @@
 package edu.io.net.server;
+import edu.io.net.server.core.GameServer;
+
 import java.io.IOException;
 
 public class Main {

@@ -22,7 +22,6 @@ public class Game {
         if (null != players.putIfAbsent(clientId, player)) {
             return JoinGame.CmdRe.Status.ALREADY_CONNECTED;
         }
-
         return JoinGame.CmdRe.Status.OK;
     }
 

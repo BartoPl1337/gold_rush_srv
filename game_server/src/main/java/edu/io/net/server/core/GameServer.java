@@ -1,12 +1,9 @@
-package edu.io.net.server;
+package edu.io.net.server.core;
 
 import edu.io.net.Version;
 import edu.io.net.command.*;
 
-import java.io.EOFException;
-import java.io.IOException;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
+import java.io.*;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketException;
@@ -16,6 +13,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import edu.io.net.server.Game;
+import edu.io.net.server.Player;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,15 +24,7 @@ public class GameServer {
     private final Game game;
 
     // --- clients map
-    private record ClientEntry(String clientId, long timestamp) {
-        public ClientEntry(String clientId) {
-            this(clientId, System.currentTimeMillis());
-        }
-        public ClientEntry() {
-            this("");
-        }
-    }
-    private Map<Socket, ClientEntry> clients = new ConcurrentHashMap<>();
+    private final Map<Socket, Client> clients = new ConcurrentHashMap<>();
 
     // ---
     private static Logger log() {
@@ -52,8 +43,9 @@ public class GameServer {
             try {
                 while (!serverSocket.isClosed()) {
                     Socket socket = serverSocket.accept();
-                    clients.put(socket, new ClientEntry());
-                    Thread.startVirtualThread(() -> handleClient(socket));
+                    var client = new Client(socket);
+                    clients.put(socket, client);
+                    Thread.startVirtualThread(() -> handleClient(client));
                 }
             } catch (IOException e) {
                 if (!serverSocket.isClosed()) {
@@ -63,18 +55,35 @@ public class GameServer {
         }
     }
 
-    private void handleClient(@NotNull Socket socket) {
-        try (var out = new ObjectOutputStream(socket.getOutputStream());
-             var in = new ObjectInputStream(socket.getInputStream())) {
+    private void sendToClient(Client client, Command cmd) {
+        Thread.startVirtualThread(() -> {
+            try {
+                var out = client.out();
+                client.semaphore().acquire();
+                out.writeObject(cmd);
+                out.flush();
+                log().info("Send: {}", cmd);
+                client.semaphore().release();
+            }
+            catch (Exception e) {
+                log().error("Error sending command", e);
+            }
+        });
+    }
+
+    private void handleClient(@NotNull Client client) {
+        try (var out = client.out(); var in = client.in()) {
             while (true) {
                 var reqCmd = in.readObject();
                 log().info("Req: {}", reqCmd);
+                var socket = client.socket();
+                client.semaphore().acquire();
                 var res = switch (reqCmd) {
                     case Echo.Cmd cmd -> doEcho(cmd);
                     case Handshake.Cmd cmd -> doHandshake(cmd);
-                    case JoinGame.Cmd cmd -> doJoinGame(socket, cmd);
-                    case LeaveGame.Cmd cmd -> doLeaveGame(socket, cmd);
-                    case GetInfo.Cmd cmd -> doGetInfo(socket, cmd);
+                    case JoinGame.Cmd cmd -> doJoinGame(client, cmd);
+                    case LeaveGame.Cmd cmd -> doLeaveGame(client, cmd);
+                    case GetInfo.Cmd cmd -> doGetInfo(client, cmd);
                     default -> {
                         log().error("Unknown command: {}", reqCmd);
                         yield CommandAck.NO_ACK ;
@@ -82,11 +91,12 @@ public class GameServer {
                 };
                 out.writeObject(res);
                 out.flush();
+                client.semaphore().release();
                 log().info("Res: {}", res.resCmd());
             }
         } catch (EOFException | SocketException e) {
             log().error("Client disconnected", e);
-        } catch (IOException | ClassNotFoundException e) {
+        } catch (IOException | ClassNotFoundException | InterruptedException e) {
             log().error("Error while handling client requests", e);
         }
     }
@@ -120,44 +130,43 @@ public class GameServer {
      *
      */
     private @NotNull CommandAck doJoinGame(
-            @NotNull Socket socket,
-            @NotNull JoinGame.Cmd cmd) {
-        var clientId = computeClientId(socket);
+            @NotNull Client client,
+            @NotNull JoinGame.Cmd cmd)
+            throws IOException, InterruptedException {
+        var clientId = computeClientId(client.socket());
         var status = game.addPlayer(clientId, new Player(cmd));
         if (status == JoinGame.CmdRe.Status.OK) {
-            clients.put(socket, new ClientEntry(clientId));
+            client.setId(clientId);
+            sendToClient(client, new Echo.Cmd("test"));
         }
         return new CommandAck(cmd, new JoinGame.CmdRe(status, clientId));
     }
 
     private @NotNull CommandAck doLeaveGame(
-            @NotNull Socket socket,
-            @NotNull LeaveGame.Cmd cmd) {
+            @NotNull Client client,
+            @NotNull LeaveGame.Cmd cmd)
+            throws IOException {
         Command.Status status = LeaveGame.CmdRe.Status.CLIENT_NOT_CONNECTED;
-        if (clients.containsKey(socket)) {
-            status = game.removePlayer(clients.get(socket).clientId());
-        }
-        if (status == LeaveGame.CmdRe.Status.OK) {
-           clients.put(socket, new ClientEntry());
+        if (clients.containsKey(client.socket())) {
+            status = game.removePlayer(client.id());
         }
         return new CommandAck(cmd, new LeaveGame.CmdRe(status));
     }
 
     private @NotNull CommandAck doGetInfo(
-            @NotNull Socket socket,
+            @NotNull Client client,
             @NotNull GetInfo.Cmd cmd) {
         Command.Status status;
         GetInfo.CmdRe.Info info;
-        var ce = clients.get(socket);
-        if (ce == null || ce.clientId.isBlank()) {
+        if (client == null || client.id().isBlank()) {
             status = CommandRe.Status.CLIENT_NOT_FOUND;
             info = GetInfo.CmdRe.Info.EMPTY;
         }
         else {
             status = CommandRe.Status.OK;
             info = new GetInfo.CmdRe.Info(
-                    ce.clientId(),
-                    ce.timestamp(),
+                    client.id(),
+                    client.timestamp(),
                     game.gameStartedTimestamp
             );
         }

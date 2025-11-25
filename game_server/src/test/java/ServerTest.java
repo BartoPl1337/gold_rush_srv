@@ -2,7 +2,7 @@ import edu.io.net.GameServerConnector;
 import edu.io.net.SocketConnector;
 import edu.io.net.Version;
 import edu.io.net.command.*;
-import edu.io.net.server.GameServer;
+import edu.io.net.server.core.GameServer;
 import org.junit.jupiter.api.*;
 
 import java.io.IOException;
