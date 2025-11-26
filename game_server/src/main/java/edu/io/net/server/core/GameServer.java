@@ -82,6 +82,8 @@ public class GameServer {
                 while (!serverSocket.isClosed()) {
                     Socket socket = serverSocket.accept();
                     var client = new Client(socket);
+                    log().info("Accepted connection from {}",
+                            socket.getLocalSocketAddress());
                     clients.put(socket, client);
                     Thread.startVirtualThread(() -> handleClient(client));
                 }
