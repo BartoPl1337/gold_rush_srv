@@ -14,7 +14,7 @@ a PATCH number, it uses the number of commits since the last major version tag.
 - server can broadcast commands to all clients
 - `UpdateState*` command classes
 - `GameState` interface and concrete records for some game elements:
-  `BoardInfo`, `BoardSquareInfo`
+  `BoardInfo`, `BoardSquareInfo`, `PlayerInfo` and `PlayerListInfo`
 
 
 ## [1.0.x] - 2025-11-11
