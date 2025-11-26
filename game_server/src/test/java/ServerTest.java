@@ -6,6 +6,8 @@ import edu.io.net.server.core.GameServer;
 import org.junit.jupiter.api.*;
 
 import java.io.IOException;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
@@ -17,15 +19,18 @@ public class ServerTest {
 
     private static final int PORT = 1313;
     private static final String connStr = "tcp://localhost:" + PORT;
+    private static GameServer server;
 
     private GameServerConnector gsc;
     private AtomicReference<Command> resp;
+    private AtomicReference<String> testm = new AtomicReference<>("");
 
     @BeforeAll
     static void beforeAll() {
         thread = Thread.startVirtualThread(() -> {
             try {
-                new GameServer(PORT).start();
+                server = new GameServer(PORT);
+                server.start();
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
@@ -194,6 +199,21 @@ public class ServerTest {
                     ((GetInfo.CmdRe)ack.resCmd()).info
             );
         });
+    }
+
+    @Test
+    void srv_can_send_cmd() throws InterruptedException {
+        testm.set("");
+        var cnt = new CountDownLatch(1);
+        gsc.onCmdFromServer(cmd -> {
+            if (cmd instanceof Echo.Cmd echoCmd) {
+                testm.set(echoCmd.msg);
+                cnt.countDown();
+            }
+        });
+        server.broadcast(new Echo.Cmd("hello!"));
+        cnt.await(1, TimeUnit.SECONDS);
+        Assertions.assertEquals("hello!", testm.get());
     }
 
 }

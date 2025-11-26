@@ -31,12 +31,19 @@ public class GameServer {
         return LoggerFactory.getLogger(GameServer.class);
     }
 
-    // ---
+    /**
+     *
+     * @param port
+     */
     public GameServer(int port) {
         this.port = port;
         game = new Game();
     }
 
+    /**
+     *
+     * @throws IOException
+     */
     public void start() throws IOException {
         try (var serverSocket = new ServerSocket(port)) {
             log().info("Server started on port {}", port);
@@ -55,7 +62,12 @@ public class GameServer {
         }
     }
 
-    private void sendToClient(Client client, Command cmd) {
+    /**
+     *
+     * @param client
+     * @param cmd
+     */
+    public void sendToClient(Client client, Command cmd) {
         Thread.startVirtualThread(() -> {
             try {
                 var out = client.out();
@@ -71,6 +83,17 @@ public class GameServer {
         });
     }
 
+    /**
+     *
+     * @param cmd
+     */
+    public void broadcast(Command cmd) {
+        for (var client : clients.values()) {
+            sendToClient(client, cmd);
+        }
+    }
+
+    // ---
     private void handleClient(@NotNull Client client) {
         try (var out = client.out(); var in = client.in()) {
             while (true) {
@@ -137,7 +160,8 @@ public class GameServer {
         var status = game.addPlayer(clientId, new Player(cmd));
         if (status == JoinGame.CmdRe.Status.OK) {
             client.setId(clientId);
-            sendToClient(client, new Echo.Cmd("test"));
+            broadcast(new Echo.Cmd("test"));
+//            broadcast(updateStateFactory.afterJoinGame());
         }
         return new CommandAck(cmd, new JoinGame.CmdRe(status, clientId));
     }
