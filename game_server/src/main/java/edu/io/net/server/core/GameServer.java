@@ -100,8 +100,7 @@ public class GameServer {
             while (true) {
                 var reqCmd = in.readObject();
                 log().info("Req: {}", reqCmd);
-                var socket = client.socket();
-                client.semaphore().acquire();
+                client.semaphore().acquire(); // block any cmd sends
                 var res = switch (reqCmd) {
                     case Echo.Cmd cmd -> doEcho(cmd);
                     case Handshake.Cmd cmd -> doHandshake(cmd);
@@ -115,7 +114,7 @@ public class GameServer {
                 };
                 out.writeObject(res);
                 out.flush();
-                client.semaphore().release();
+                client.semaphore().release();  // now cmds can be sent
                 log().info("Res: {}", res.resCmd());
             }
         } catch (EOFException | SocketException e) {
@@ -132,7 +131,7 @@ public class GameServer {
         Matcher matcher = pattern.matcher(vs);
         if (matcher.matches()) {
             int major = Integer.parseInt(matcher.group(1));
-            //int minor = Integer.parseInt(matcher.group(2));
+            int minor = Integer.parseInt(matcher.group(2));
             if (major < Version.MAJOR) {
                 status = Handshake.CmdRe.Status.LIB_VERSION_TOO_LOW;
             }
