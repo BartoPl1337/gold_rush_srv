@@ -27,9 +27,19 @@ allprojects {
 println("Building version: $version")
 
 fun gitCommitCount(): Int {
+    val tag = ByteArrayOutputStream().also { out ->
+        exec {
+            commandLine("git", "describe", "--tags", "--abbrev=0")
+            standardOutput = out
+            isIgnoreExitValue = true
+        }
+    }.toString().trim()
+
+    if (tag.isBlank()) return 0
+
     val stdout = ByteArrayOutputStream()
     exec {
-        commandLine("git", "rev-list", "--count", "v$versionMajor.0..HEAD")
+        commandLine("git", "rev-list", "--count", "$tag..HEAD")
         standardOutput = stdout
         isIgnoreExitValue = true
     }
