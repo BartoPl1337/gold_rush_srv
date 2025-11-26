@@ -48,3 +48,7 @@ tasks.withType<ShadowJar> {
 tasks.named("shadowJar") {
     dependsOn(tasks.named("classes"))
 }
+
+tasks.jar {
+    enabled = false
+}

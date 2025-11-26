@@ -10,3 +10,23 @@ The project consists of three modules:
 
 - **game_server** — server application.
   Handles game sessions, player connections, and command processing.
+
+# How to run the server?
+In order to run the server, you need the server application binaries.
+
+You can **build them yourself** by running the `shadowJar` Gradle task
+from the root directory of the main project _gold_rush_srv_:
+```
+$ ./gradlew shadowJar
+
+or
+
+> gradlew.bat shadowJar
+```
+
+Alternatively, you can use the **ready-to-run binary** available in the repository’s _bin/_ folder.
+
+Once you have the binary, run the server with:
+```
+java -jar game_server-1.x.y-all.jar
+```
