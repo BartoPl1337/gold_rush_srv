@@ -23,7 +23,8 @@ public class ServerTest {
 
     private GameServerConnector gsc;
     private AtomicReference<Command> resp;
-    private AtomicReference<String> testm = new AtomicReference<>("");
+    private AtomicReference<Command> cmdFromSrv;
+    private AtomicReference<String> testm;
 
     @BeforeAll
     static void beforeAll() {
@@ -47,7 +48,8 @@ public class ServerTest {
         gsc = new GameServerConnector(connStr, new SocketConnector());
         gsc.connect();
         resp = new AtomicReference<>();
-
+        cmdFromSrv = new AtomicReference<>();
+        testm = new AtomicReference<>();
     }
 
     private void issueCommandAndThen(Command cmd, Consumer<CommandAck> code) {
@@ -216,4 +218,16 @@ public class ServerTest {
         Assertions.assertEquals("hello!", testm.get());
     }
 
+    @Test
+    void after_JoinGame_server_send_UpdateState() {
+        gsc.onCmdFromServer(cmdFromSrv::set);
+        gsc.issueCommand(new JoinGame.Cmd("ziutek"));
+        await().atMost(1, SECONDS)
+                .untilAsserted(() -> {
+                    if (cmdFromSrv.get() instanceof UpdateState.Cmd update) {
+                        Assertions.assertTrue(true);
+                    }
+                    else Assertions.fail();
+                });
+    }
 }

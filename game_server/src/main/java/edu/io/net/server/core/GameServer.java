@@ -13,6 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import edu.io.net.command.gamestate.GameState;
 import edu.io.net.server.Game;
 import edu.io.net.server.Player;
 import org.jetbrains.annotations.NotNull;
@@ -160,7 +161,7 @@ public class GameServer {
         var status = game.addPlayer(clientId, new Player(cmd));
         if (status == JoinGame.CmdRe.Status.OK) {
             client.setId(clientId);
-            broadcast(new Echo.Cmd("test"));
+            broadcast(new UpdateState.Cmd().add(new GameState.BoardInfo(8)));
 //            broadcast(updateStateFactory.afterJoinGame());
         }
         return new CommandAck(cmd, new JoinGame.CmdRe(status, clientId));
