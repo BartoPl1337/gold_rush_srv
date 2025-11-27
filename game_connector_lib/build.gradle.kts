@@ -11,17 +11,6 @@ repositories {
 
 java {
     withSourcesJar()
-    withJavadocJar()
-}
-
-tasks.javadoc {
-    isFailOnError = false
-    (options as StandardJavadocDocletOptions).apply {
-        encoding = "UTF-8"
-        charSet = "UTF-8"
-        links("https://docs.oracle.com/en/java/javase/17/docs/api/")
-        addBooleanOption("html5", true)
-    }
 }
 
 dependencies {

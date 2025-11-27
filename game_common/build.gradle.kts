@@ -1,5 +1,5 @@
 plugins {
-    java
+    id("java")
 }
 
 val versionMajor: String = rootProject.findProperty("versionMajor") as String
@@ -43,7 +43,6 @@ sourceSets {
 tasks.named("compileJava") {
     dependsOn(generateVersionClass)
 }
-
 
 repositories {
     mavenCentral()

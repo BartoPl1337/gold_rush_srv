@@ -1,7 +1,7 @@
 import java.io.ByteArrayOutputStream
 
 plugins {
-    base
+    id("base")
 }
 
 val versionMajor: String by project
