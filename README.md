@@ -2,22 +2,22 @@
 
 The project consists of three modules:
 - **game_connector_lib** — a client-side library.
-  Provides communication between the client application and the game server.
+  Provides communication between the client application and the game server
 
 - **game_common** — shared module.
   Contains common classes and definitions for commands exchanged between
-  the client and the server.
+  the client and the server
 
 - **game_server** — server application.
-  Handles game sessions, player connections, and command processing.
+  Handles game sessions, player connections, and command processing
 
 ## Folders with nice stuff
 
-- **bin** — contains binaries; currently includes a single file: the server application (see below).
+- **bin** — contains binaries; currently includes a single file: the server application (see below)
 
-- **lib** — compiled libraries (JAR files).
+- **lib** — compiled libraries (JAR files)
 
-- **docs** — documentation covering all three subprojects.
+- **public** — documentation covering all three subprojects
 
 
 # How to run the server?
