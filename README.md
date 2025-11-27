@@ -17,7 +17,7 @@ The project consists of three modules:
 
 - **lib** — compiled libraries (JAR files)
 
-- **public** — documentation covering all three subprojects
+- **public** — documentation covering all three subprojects; published at https://gold-rush-srv-930089.gitlab.io/
 
 
 # How to run the server?
