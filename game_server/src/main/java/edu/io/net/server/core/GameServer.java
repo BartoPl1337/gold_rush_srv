@@ -6,7 +6,6 @@ import edu.io.net.command.*;
 import java.io.*;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.net.SocketException;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -115,9 +114,7 @@ public class GameServer {
                 log().info("Send: {}", cmd);
                 client.semaphore().release();
             }
-            catch (Exception e) {
-                log().error("Error sending command", e);
-            }
+            catch (Exception ignore) {}
         });
     }
 
@@ -149,29 +146,32 @@ public class GameServer {
     private void handleClient(@NotNull Client client) {
         try (var out = client.out(); var in = client.in()) {
             while (true) {
-                var reqCmd = in.readObject();
-                log().info("Req: {}", reqCmd);
-                client.semaphore().acquire(); // block any cmd sends
-                var res = switch (reqCmd) {
-                    case Echo.Cmd cmd -> doEcho(cmd);
-                    case Handshake.Cmd cmd -> doHandshake(cmd);
-                    case JoinGame.Cmd cmd -> doJoinGame(client, cmd);
-                    case LeaveGame.Cmd cmd -> doLeaveGame(client, cmd);
-                    case GetInfo.Cmd cmd -> doGetInfo(client, cmd);
-                    default -> {
-                        log().error("Unknown command: {}", reqCmd);
-                        yield CommandAck.NO_ACK ;
-                    }
-                };
-                out.writeObject(res);
-                out.flush();
-                client.semaphore().release();  // now cmds can be sent
-                log().info("Res: {}", res.resCmd());
+                try {
+                    var reqCmd = in.readObject();
+                    log().info("Req: {}", reqCmd);
+                    client.semaphore().acquire();
+                    var res = switch (reqCmd) {
+                        case Echo.Cmd cmd -> doEcho(cmd);
+                        case Handshake.Cmd cmd -> doHandshake(cmd);
+                        case JoinGame.Cmd cmd -> doJoinGame(client, cmd);
+                        case LeaveGame.Cmd cmd -> doLeaveGame(client, cmd);
+                        case GetInfo.Cmd cmd -> doGetInfo(client, cmd);
+                        default -> {
+                            log().error("Unknown command: {}", reqCmd);
+                            yield CommandAck.NO_ACK;
+                        }
+                    };
+                    out.writeObject(res);
+                    out.flush();
+                    client.semaphore().release();
+                    log().info("Res: {}", res.resCmd());
+                } catch (Exception e) {
+                    log().warn("Client disconnected: {}", client.id());
+                    break;
+                }
             }
-        } catch (EOFException | SocketException e) {
-            log().error("Client disconnected", e);
-        } catch (IOException | ClassNotFoundException | InterruptedException e) {
-            log().error("Error while handling client requests", e);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
         }
     }
 
