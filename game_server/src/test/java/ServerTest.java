@@ -94,8 +94,19 @@ public class ServerTest {
     }
 
     @Test
-    void handshake_failed_when_version_is_too_low() {
+    void handshake_failed_when_major_version_is_too_low() {
         var cmd = new Handshake.Cmd("0.1");
+        issueCommandAndThen(cmd, (ack) -> {
+            Assertions.assertEquals(
+                    Handshake.CmdRe.Status.LIB_VERSION_TOO_LOW,
+                    ack.resCmd().status()
+            );
+        });
+    }
+
+    @Test
+    void handshake_failed_when_minor_version_is_too_low() {
+        var cmd = new Handshake.Cmd("1.0");
         issueCommandAndThen(cmd, (ack) -> {
             Assertions.assertEquals(
                     Handshake.CmdRe.Status.LIB_VERSION_TOO_LOW,

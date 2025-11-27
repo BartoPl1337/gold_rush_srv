@@ -194,7 +194,8 @@ public class GameServer {
         if (matcher.matches()) {
             int major = Integer.parseInt(matcher.group(1));
             int minor = Integer.parseInt(matcher.group(2));
-            if (major < Version.MAJOR) {
+            if (major < Version.MAJOR ||
+                    (major == Version.MAJOR && minor < Version.MINOR)) {
                 status = Handshake.CmdRe.Status.LIB_VERSION_TOO_LOW;
             }
         }
