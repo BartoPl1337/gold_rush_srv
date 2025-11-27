@@ -1,4 +1,4 @@
-# Gold Rush game server components
+# Gold Rush game server
 
 The project consists of three modules:
 - **game_connector_lib** — a client-side library.
@@ -10,6 +10,15 @@ The project consists of three modules:
 
 - **game_server** — server application.
   Handles game sessions, player connections, and command processing.
+
+## Folders with nice stuff
+
+- **bin** — contains binaries; currently includes a single file: the server application (see below).
+
+- **lib** — compiled libraries (JAR files).
+
+- **docs** — documentation covering all three subprojects.
+
 
 # How to run the server?
 In order to run the server, you need the server application binaries.
