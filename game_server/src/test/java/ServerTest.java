@@ -3,9 +3,9 @@ import edu.io.net.SocketConnector;
 import edu.io.net.Version;
 import edu.io.net.command.*;
 import edu.io.net.server.core.GameServer;
+import edu.io.net.server.core.TCPServer;
 import org.junit.jupiter.api.*;
 
-import java.io.IOException;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -19,7 +19,7 @@ public class ServerTest {
 
     private static final int PORT = 1313;
     private static final String connStr = "tcp://localhost:" + PORT;
-    private static GameServer server;
+    private static GameServer gs;
 
     private GameServerConnector gsc;
     private AtomicReference<Command> resp;
@@ -29,12 +29,8 @@ public class ServerTest {
     @BeforeAll
     static void beforeAll() {
         thread = Thread.startVirtualThread(() -> {
-            try {
-                server = new GameServer(PORT);
-                server.start();
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
+            gs = new GameServer(PORT);
+            gs.start();
         });
     }
 
@@ -215,7 +211,7 @@ public class ServerTest {
     }
 
     @Test
-    void srv_can_send_cmd() throws InterruptedException {
+    void srv_can_send_cmd() throws InterruptedException, NoSuchFieldException, IllegalAccessException {
         testm.set("");
         var cnt = new CountDownLatch(1);
         gsc.onCmdFromServer(cmd -> {
@@ -224,7 +220,11 @@ public class ServerTest {
                 cnt.countDown();
             }
         });
-        server.broadcast(new Echo.Cmd("hello!"));
+
+        // ugh... dirty hack with reflection (only for test purposes)
+        var serverField = GameServer.class.getDeclaredField("server");
+        serverField.setAccessible(true);
+        ((TCPServer)serverField.get(gs)).broadcast(new Echo.Cmd("hello!"));
         cnt.await(1, TimeUnit.SECONDS);
         Assertions.assertEquals("hello!", testm.get());
     }

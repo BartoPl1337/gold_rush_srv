@@ -4,11 +4,7 @@ import edu.io.net.Version;
 import edu.io.net.command.*;
 
 import java.io.*;
-import java.net.ServerSocket;
-import java.net.Socket;
-import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -20,171 +16,102 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Represents the main TCP-based game server responsible for accepting
- * client connections, receiving commands and returning responses.
- * <p>
- * A {@code GameServer} listens on a specified port and spawns a new
- * virtual thread for each connected client. Every client is wrapped
- * in a {@link Client} object containing the network socket, I/O
- * streams and metadata. Commands sent by clients are processed
- * synchronously within their handling thread and responses are
- * returned to the corresponding client.
- * <p>
- * The server maintains an internal {@link Game} instance that holds
- * game state and logic. High-level commands such as joining a game,
- * leaving a game or requesting game information are delegated to the
- * game engine. Any command can optionally trigger a broadcast to all
- * connected clients.
- * <p>
- * This implementation uses {@code Thread.startVirtualThread} for
- * efficient concurrency. Message sending is protected by a per-client
- * semaphore to guarantee atomic writes over {@link
- * ObjectOutputStream}.
+ * High-level game server coordinating game logic and handling
+ * game-related commands received via a lower-level {@link TCPServer}.
+ *
+ * <p>This class represents the domain layer of the server-side
+ * architecture. It does <strong>not</strong> deal with network sockets
+ * directly. Instead, it relies on an instance of {@link TCPServer}
+ * which performs all TCP handling, connection acceptance and raw
+ * command dispatching.
+ *
+ * <h2>Responsibilities</h2>
+ * <ul>
+ *     <li>maintaining and manipulating the {@link Game} instance
+ *         representing the core game logic,</li>
+ *     <li>registering handlers for all supported command types,</li>
+ *     <li>processing commands in a per-client context,</li>
+ *     <li>sending game updates or broadcast messages via the
+ *         underlying {@code TCPServer},</li>
+ *     <li>performing validation (e.g., protocol version checks),</li>
+ *     <li>constructing and returning appropriate {@link CommandAck}
+ *         responses.</li>
+ * </ul>
+ *
+ * <p>All clients are represented by {@link Client} objects created
+ * within {@code TCPServer}, which provides thread-safe I/O streams and
+ * metadata such as connection timestamp and a per-client semaphore for
+ * synchronous writes.
+ *
+ * <h2>Threading model</h2>
+ * {@code TCPServer} creates one virtual thread per client and invokes
+ * the registered command handler callback on that thread. All command
+ * methods in this class run within those threads. Game logic methods
+ * may therefore be invoked concurrently.
+ *
+ * <h2>Game state synchronization</h2>
+ * Command handlers may issue broadcasts using
+ * {@link TCPServer#broadcast(Command)} to synchronize updated game
+ * state with all currently connected clients.
  */
 public class GameServer {
-    private final int port;
+    private final TCPServer server;
     private final Game game;
-
-    private final Map<Socket, Client> clients = new ConcurrentHashMap<>();
 
     private static Logger log() {
         return LoggerFactory.getLogger(GameServer.class);
     }
 
-    /**
-     * Creates a new game server listening on the given port.
-     *
-     * @param port TCP port on which the server will listen for
-     *             incoming client connections
-     */
     public GameServer(int port) {
-        this.port = port;
+        server = new TCPServer(port);
         game = new Game();
+        setupCommandRouter();
     }
 
-    /**
-     * Starts the server and begins accepting incoming client
-     * connections.
-     * <p>
-     * For each accepted {@link Socket}, a new {@link Client} instance
-     * is created and a virtual thread is launched to handle client
-     * communication. This method blocks until the server socket is
-     * closed.
-     *
-     * @throws IOException if the server socket cannot be opened or an
-     *                     error occurs while accepting clients
-     */
-    public void start() throws IOException {
-        try (var serverSocket = new ServerSocket(port)) {
-            log().info("Server started on port {}", port);
-            try {
-                while (!serverSocket.isClosed()) {
-                    Socket socket = serverSocket.accept();
-                    var client = new Client(socket);
-                    log().info("Accepted connection from {}",
-                            socket.getLocalSocketAddress());
-                    clients.put(socket, client);
-                    Thread.startVirtualThread(() -> handleClient(client));
-                }
-            } catch (IOException e) {
-                if (!serverSocket.isClosed()) {
-                    log().error("Error accepting client connection", e);
-                }
-            }
-        }
-    }
-
-    /**
-     * Sends a command to a single client asynchronously.
-     * <p>
-     * The operation is performed in a new virtual thread. Writes to
-     * the client's output stream are serialized using its semaphore
-     * to ensure safe and ordered communication.
-     *
-     * @param client target client
-     * @param cmd command to send
-     */
-    public void sendToClient(Client client, Command cmd) {
-        Thread.startVirtualThread(() -> {
-            try {
-                var out = client.out();
-                client.semaphore().acquire();
-                out.writeObject(cmd);
-                out.flush();
-                log().info("Send: {}", cmd);
-                client.semaphore().release();
-            }
-            catch (Exception ignore) {}
-        });
-    }
-
-    /**
-     * Sends a given command to all currently connected clients.
-     *
-     * @param cmd broadcast payload
-     */
-    public void broadcast(Command cmd) {
-        for (var client : clients.values()) {
-            sendToClient(client, cmd);
-        }
-    }
-
-    /**
-     * Handles communication with a single client. This method runs in
-     * a dedicated virtual thread created during the accept loop.
-     * <p>
-     * Incoming objects are read from the client's input stream and
-     * dispatched based on their runtime type. Each supported command
-     * results in a corresponding {@link CommandAck} response. Unknown
-     * commands generate {@link CommandAck#NO_ACK}.
-     * <p>
-     * The method continues processing messages until the client
-     * disconnects or an I/O error occurs.
-     *
-     * @param client client whose messages are being processed
-     */
-    private void handleClient(@NotNull Client client) {
-        try (var out = client.out(); var in = client.in()) {
-            while (true) {
-                try {
-                    var reqCmd = in.readObject();
-                    log().info("Req: {}", reqCmd);
-                    client.semaphore().acquire();
-                    var res = switch (reqCmd) {
-                        case Echo.Cmd cmd -> doEcho(cmd);
-                        case Handshake.Cmd cmd -> doHandshake(cmd);
-                        case JoinGame.Cmd cmd -> doJoinGame(client, cmd);
-                        case LeaveGame.Cmd cmd -> doLeaveGame(client, cmd);
-                        case GetInfo.Cmd cmd -> doGetInfo(client, cmd);
-                        default -> {
-                            log().error("Unknown command: {}", reqCmd);
-                            yield CommandAck.NO_ACK;
-                        }
-                    };
-                    out.writeObject(res);
-                    out.flush();
-                    client.semaphore().release();
-                    log().info("Res: {}", res.resCmd());
-                } catch (Exception e) {
-                    log().warn("Client disconnected: {}", client.id());
-                    break;
-                }
-            }
+    public void start() {
+        game.start();
+        try {
+            server.start();
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            log().error("Failed to start server", e);
         }
     }
 
+    private void setupCommandRouter() {
+        server.onCommand((client, reqCmd) ->
+            switch (reqCmd) {
+                case Echo.Cmd cmd -> doEcho(cmd);
+                case Handshake.Cmd cmd -> doHandshake(cmd);
+                case JoinGame.Cmd cmd -> doJoinGame(client, cmd);
+                case LeaveGame.Cmd cmd -> doLeaveGame(client, cmd);
+                case GetInfo.Cmd cmd -> doGetInfo(client, cmd);
+                default -> {
+                    log().error("Unknown command: {}", reqCmd);
+                    yield CommandAck.NO_ACK;
+                }
+            }
+        );
+    }
+
     /**
-     * Handles a handshake command sent by a newly connected client.
-     * <p>
-     * Validates the client connector version format and checks whether
-     * it is compatible with the server-side protocol version defined
-     * in {@link Version}. Validation errors are returned as specific
-     * status codes.
+     * Handles an incoming handshake request from a newly connected client.
      *
-     * @param cmd received handshake command
-     * @return acknowledgment wrapping the validation result
+     * <p>The handshake validates the connector library version supplied
+     * by the client. The version string must match the format:
+     * {@code MAJOR.MINOR[.PATCH]} (e.g. {@code 1.4} or {@code 2.0.3}).
+     *
+     * <p>The method checks whether the client's major/minor version is
+     * compatible with the server protocol version defined in
+     * {@link Version}. The following cases are handled:
+     *
+     * <ul>
+     *   <li>malformed version string,</li>
+     *   <li>client version too old,</li>
+     *   <li>valid and compatible version.</li>
+     * </ul>
+     *
+     * @param cmd handshake command sent by the client
+     * @return acknowledgment containing the handshake result
      */
     private @NotNull CommandAck doHandshake(@NotNull Handshake.Cmd cmd) {
         var status = Handshake.CmdRe.Status.OK;
@@ -206,75 +133,90 @@ public class GameServer {
     }
 
     /**
-     * Returns the received echo message back to the client.
+     * Handles an echo request by returning the same message back to the client.
+     * Useful for debugging or checking connection health.
      *
-     * @param cmd echo command with user payload
-     * @return acknowledgment containing the same message
+     * @param cmd echo request command
+     * @return acknowledgment containing the echoed string
      */
     private @NotNull CommandAck doEcho(@NotNull Echo.Cmd cmd) {
         return new CommandAck(cmd, new Echo.CmdRe(CommandRe.Status.OK, cmd.msg));
     }
 
     /**
-     * Attempts to add the client to the active game session.
-     * <p>
-     * A unique client identifier is computed from the socket. If the
-     * operation succeeds, the client's ID is stored and a broadcast is
-     * sent to update global game state.
+     * Attempts to register the client as a participant in the running game.
      *
-     * @param client client sending the join request
-     * @param cmd join-game request command
-     * @return acknowledgment with join status and assigned client ID
-     * @throws IOException if sending an update fails
-     * @throws InterruptedException if semaphore acquisition is blocked
+     * <p>A unique client identifier is generated based on the socket's
+     * hash code. The identifier is stored on the {@link Client} object
+     * upon successful registration.
+     *
+     * <p>On success, the server broadcasts an {@link UpdateState.Cmd}
+     * to all connected clients to ensure that the global game state is
+     * synchronized.
+     *
+     * @param client the client requesting to join
+     * @param cmd join-game command
+     * @return acknowledgment containing join status and assigned client ID
      */
     private @NotNull CommandAck doJoinGame(
             @NotNull Client client,
-            @NotNull JoinGame.Cmd cmd)
-            throws IOException, InterruptedException {
-        var clientId = computeClientId(client.socket());
+            @NotNull JoinGame.Cmd cmd) {
+        var clientId = "%x".formatted(client.socket().hashCode());
         var status = game.addPlayer(clientId, new Player(cmd));
         if (status == JoinGame.CmdRe.Status.OK) {
             client.setId(clientId);
-            broadcast(new UpdateState.Cmd().add(new GameState.BoardInfo(8)));
+            // only for test
+            server.broadcast(new UpdateState.Cmd().add(new GameState.BoardInfo(8)));
 //            broadcast(updateStateFactory.afterJoinGame());
         }
         return new CommandAck(cmd, new JoinGame.CmdRe(status, clientId));
     }
 
     /**
-     * Removes the client from the active game session.
+     * Removes the client from the game session.
      *
-     * @param client client requesting to leave
+     * <p>If the client is registered, their player entry is removed
+     * from the {@link Game} instance. If the client was not known to
+     * the server, the result indicates {@code CLIENT_NOT_CONNECTED}.
+     *
+     * @param client the leaving client
      * @param cmd leave-game command
-     * @return acknowledgment containing the result code
-     * @throws IOException if an I/O error occurs
+     * @return acknowledgment containing leave status
      */
     private @NotNull CommandAck doLeaveGame(
             @NotNull Client client,
-            @NotNull LeaveGame.Cmd cmd)
-            throws IOException {
+            @NotNull LeaveGame.Cmd cmd) {
         Command.Status status = LeaveGame.CmdRe.Status.CLIENT_NOT_CONNECTED;
-        if (clients.containsKey(client.socket())) {
+        if (server.clients.containsKey(client.socket())) {
             status = game.removePlayer(client.id());
         }
         return new CommandAck(cmd, new LeaveGame.CmdRe(status));
     }
 
     /**
-     * Returns information about the requesting client and the global
-     * game state.
+     * Returns basic information about the requesting client as well as
+     * relevant global game status.
+     *
+     * <p>If the client is not yet registered (has no assigned ID),
+     * the response contains {@code CLIENT_NOT_FOUND}.
+     *
+     * <p>On success, the returned info includes:
+     * <ul>
+     *   <li>client identifier,</li>
+     *   <li>the timestamp of initial connection,</li>
+     *   <li>the timestamp when the game session started.</li>
+     * </ul>
      *
      * @param client requesting client
-     * @param cmd get-info command sent by the client
-     * @return acknowledgment containing player info and timestamps
+     * @param cmd get-info command
+     * @return acknowledgment wrapping a {@link GetInfo.CmdRe.Info} object
      */
     private @NotNull CommandAck doGetInfo(
             @NotNull Client client,
             @NotNull GetInfo.Cmd cmd) {
         Command.Status status;
         GetInfo.CmdRe.Info info;
-        if (client == null || client.id().isBlank()) {
+        if (client.id().isBlank()) {
             status = CommandRe.Status.CLIENT_NOT_FOUND;
             info = GetInfo.CmdRe.Info.EMPTY;
         }
@@ -288,17 +230,6 @@ public class GameServer {
         }
         return new CommandAck(cmd,
                 new GetInfo.CmdRe(status, info));
-    }
-
-    /**
-     * Computes a deterministic text identifier for a newly connected
-     * client. The value is derived from the socket's hash code.
-     *
-     * @param clientSocket socket associated with the client
-     * @return textual identifier for the client
-     */
-    private @NotNull String computeClientId(@NotNull Socket clientSocket) {
-        return "%x".formatted(clientSocket.hashCode());
     }
 
 }
