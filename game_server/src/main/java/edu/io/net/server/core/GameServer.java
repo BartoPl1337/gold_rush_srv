@@ -62,12 +62,52 @@ public class GameServer {
         return LoggerFactory.getLogger(GameServer.class);
     }
 
+    /**
+     * Creates a new game server instance bound to the given TCP port.
+     *
+     * <p>This constructor initializes both major subsystems:
+     * <ul>
+     *     <li>a low-level {@link TCPServer} responsible for accepting
+     *         client connections and dispatching incoming commands,</li>
+     *     <li>a {@link Game} instance representing the core game logic
+     *         and in-memory world state.</li>
+     * </ul>
+     *
+     * <p>After constructing both components, the method registers all
+     * supported command handlers by invoking
+     * {@link #setupCommandRouter()}, effectively wiring the domain-level
+     * logic to the network transport layer.
+     *
+     * @param port the TCP port on which the server will listen for
+     *             incoming client connections
+     */
     public GameServer(int port) {
         server = new TCPServer(port);
         game = new Game();
         setupCommandRouter();
     }
 
+    /**
+     * Starts the game server, including both the game logic loop and
+     * the underlying TCP subsystem.
+     *
+     * <p>The method performs two high-level actions in order:
+     * <ol>
+     *     <li>invokes {@link Game#start()} to initialize or reset the
+     *         internal game state and begin any game-specific background
+     *         processes,</li>
+     *     <li>starts the {@link TCPServer}, which begins accepting
+     *         client connections and dispatching incoming commands to the
+     *         handlers registered during construction.</li>
+     * </ol>
+     *
+     * <p>If the TCP layer fails to start due to an {@link IOException},
+     * the error is logged and the server remains inactive.
+     *
+     * <p><strong>Threading:</strong> Once started, the TCP server creates
+     * a dedicated virtual thread for each connected client. All command
+     * handlers defined in this class are executed on those threads.
+     */
     public void start() {
         game.start();
         try {
@@ -77,6 +117,29 @@ public class GameServer {
         }
     }
 
+    /**
+     * Registers command handlers for all supported game commands with
+     * the underlying {@link TCPServer}.
+     *
+     * <p>This method wires domain-level game logic to the transport
+     * layer. Each supported command type received from a client is
+     * mapped to its corresponding handler method:
+     * <ul>
+     *     <li>{@link Echo.Cmd} → {@link #doEcho(Echo.Cmd)}</li>
+     *     <li>{@link Handshake.Cmd} → {@link #doHandshake(Handshake.Cmd)}</li>
+     *     <li>{@link JoinGame.Cmd} → {@link #doJoinGame(Client, JoinGame.Cmd)}</li>
+     *     <li>{@link LeaveGame.Cmd} → {@link #doLeaveGame(Client, LeaveGame.Cmd)}</li>
+     *     <li>{@link GetInfo.Cmd} → {@link #doGetInfo(Client, GetInfo.Cmd)}</li>
+     * </ul>
+     *
+     * <p>Commands that do not match any known type are logged as errors
+     * and result in {@link CommandAck#NO_ACK} being returned to the client.
+     *
+     * <p>This setup ensures that all incoming commands are processed
+     * in the context of the appropriate client and allows the server to
+     * maintain thread-safe and consistent game state across multiple
+     * simultaneous connections.
+     */
     private void setupCommandRouter() {
         server.onCommand((client, reqCmd) ->
             switch (reqCmd) {

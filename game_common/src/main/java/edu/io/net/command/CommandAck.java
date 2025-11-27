@@ -21,6 +21,18 @@ import java.util.Objects;
  */
 public class CommandAck extends Command {
 
+    /**
+     * A special {@code CommandAck} instance representing the absence of
+     * a meaningful acknowledgement.
+     *
+     * <p>{@code NO_ACK} can be returned when a command is unknown,
+     * unsupported, or when no response should be sent to the client.
+     * This avoids sending null or throwing exceptions while still
+     * fulfilling the contract of returning a {@link CommandAck}.
+     *
+     * <p>Since {@code NO_ACK} is immutable and shared, it can be safely
+     * reused across the server without creating new objects.
+     */
     public static final CommandAck NO_ACK =
             new CommandAck(new CommandRe(CommandRe.Status.OK) {}) {};
 

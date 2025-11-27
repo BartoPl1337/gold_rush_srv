@@ -11,6 +11,7 @@ repositories {
 
 java {
     withSourcesJar()
+    withJavadocJar()
 }
 
 dependencies {
@@ -21,6 +22,19 @@ dependencies {
     testImplementation(platform("org.junit:junit-bom:5.10.0"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.javadoc {
+    isFailOnError = false
+    (options as StandardJavadocDocletOptions).apply {
+        encoding = "UTF-8"
+        charSet = "UTF-8"
+        links("https://docs.oracle.com/en/java/javase/24/docs/api/")
+        addBooleanOption("html5", true)
+        addBooleanOption("Xdoclint:none", true)
+        addStringOption("notnull", "org.jetbrains.annotations.NotNull")
+        addStringOption("nullable", "org.jetbrains.annotations.Nullable")
+    }
 }
 
 tasks.test {
