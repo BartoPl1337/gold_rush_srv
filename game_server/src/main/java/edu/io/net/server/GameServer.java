@@ -308,8 +308,8 @@ public class GameServer {
             status = CommandRe.Status.OK;
             info = new GetInfo.CmdRe.Info(
                     client.id(),
-                    client.timestamp(),
-                    game.gameStartedTimestamp
+                    game.gameStartedTimestamp,
+                    client.timestamp()
             );
         }
         return new CommandAck(cmd,

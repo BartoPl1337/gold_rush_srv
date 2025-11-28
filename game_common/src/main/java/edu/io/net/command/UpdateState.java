@@ -69,8 +69,8 @@ public class UpdateState {
 
         @Override
         public String toString() {
-            return "UpdateStateCmd{%s, %s}"
-                    .formatted(pack, stateInfoList.toString());
+            return "UpdateStateCmd{%s}"
+                    .formatted(stateInfoList.toString());
         }
     }
 
