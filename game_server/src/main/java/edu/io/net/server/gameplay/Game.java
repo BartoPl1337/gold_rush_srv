@@ -1,18 +1,22 @@
-package edu.io.net.server;
+package edu.io.net.server.gameplay;
 
-import edu.io.net.command.Command;
-import edu.io.net.command.JoinGame;
-import edu.io.net.command.LeaveGame;
+import edu.io.net.command.*;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
-public class Game {
-    private final Map<String, Player> players = new LinkedHashMap<>();
+public class Game implements UpdateStateFactory.StateSource {
     private Thread thread;
     public final long gameStartedTimestamp = System.currentTimeMillis();
+    private final Map<String, Player> players = new LinkedHashMap<>();
+    private final Board board;
+
+    public Game() {
+        UpdateStateFactory.register(this);
+        board = new Board();
+    }
 
     public Command.Status addPlayer(
             @NotNull String clientId,
@@ -41,5 +45,10 @@ public class Game {
         thread = Thread.startVirtualThread(() -> {
 
         });
+    }
+
+    @Override
+    public void populate(UpdateState.Cmd cmd) {
+
     }
 }

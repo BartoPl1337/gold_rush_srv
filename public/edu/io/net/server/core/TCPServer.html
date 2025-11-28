@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <meta name="dc.created" content="2025-11-27">
-<meta name="description" content="declaration: package: edu.io.net.server.core, class: TCPServer">
+<meta name="description" content="declaration: package: edu.io.net.server.tcp, class: TCPServer">
 <meta name="generator" content="javadoc/ClassWriter">
 <link rel="stylesheet" type="text/css" href="../../../../../resource-files/jquery-ui.min.css" title="Style">
 <link rel="stylesheet" type="text/css" href="../../../../../resource-files/stylesheet.css" title="Style">
@@ -40,7 +40,7 @@ loadScripts(document, 'script');</script>
 <div class="sub-nav">
 <div class="nav-content">
 <ol class="sub-nav-list">
-<li><a href="package-summary.html">edu.io.net.server.core</a></li>
+<li><a href="package-summary.html">edu.io.net.server.tcp</a></li>
 <li><a href="TCPServer.html" class="current-selection">TCPServer</a></li>
 </ol>
 <div class="nav-list-search">
@@ -92,7 +92,7 @@ loadScripts(document, 'script');</script>
 <h1 title="Class TCPServer" class="title">Class TCPServer</h1>
 </div>
 <div class="inheritance" title="Inheritance Tree"><a href="https://docs.oracle.com/en/java/javase/24/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">java.lang.Object</a>
-<div class="inheritance">edu.io.net.server.core.TCPServer</div>
+<div class="inheritance">edu.io.net.server.tcp.TCPServer</div>
 </div>
 <section class="class-description" id="class-description">
 <hr>
@@ -107,7 +107,7 @@ loadScripts(document, 'script');</script>
  It does <strong>not</strong> interpret or process commands itself;
  instead, it delegates all command logic to a handler registered via
  <a href="#onCommand(java.util.function.BiFunction)"><code>onCommand(BiFunction)</code></a>. Each connected client is represented
- by a <a href="Client.html" title="class in edu.io.net.server.core"><code>Client</code></a> instance that encapsulates input/output streams,
+ by a <a href="Client.html" title="class in edu.io.net.server.tcp"><code>Client</code></a> instance that encapsulates input/output streams,
  a per-client semaphore and metadata such as connection timestamps.
 
  <h2 id="threading-model-heading">Threading model</h2>
@@ -142,7 +142,7 @@ loadScripts(document, 'script');</script>
 
  <h2 id="intended-usage-heading">Intended usage</h2>
  This class is expected to be used as a supporting transport layer
- underneath a higher-level server (e.g., <a href="GameServer.html" title="class in edu.io.net.server.core"><code>GameServer</code></a>) which
+ underneath a higher-level server (e.g., <a href="GameServer.html" title="class in edu.io.net.server.tcp"><code>GameServer</code></a>) which
  defines actual command semantics and game logic.</div>
 </div>
 </section>
@@ -180,13 +180,13 @@ loadScripts(document, 'script');</script>
 <div class="block">Sends the given command to all currently connected clients.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#onCommand(java.util.function.BiFunction)" class="member-name-link">onCommand</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/24/docs/api/java.base/java/util/function/BiFunction.html" title="class or interface in java.util.function" class="external-link">BiFunction</a>&lt;<a href="Client.html" title="class in edu.io.net.server.core">Client</a>, <a href="../../command/Command.html" title="class in edu.io.net.command">Command</a>, <a href="../../command/CommandAck.html" title="class in edu.io.net.command">CommandAck</a>&gt;&nbsp;executeCommand)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#onCommand(java.util.function.BiFunction)" class="member-name-link">onCommand</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/24/docs/api/java.base/java/util/function/BiFunction.html" title="class or interface in java.util.function" class="external-link">BiFunction</a>&lt;<a href="Client.html" title="class in edu.io.net.server.tcp">Client</a>, <a href="../../command/Command.html" title="class in edu.io.net.command">Command</a>, <a href="../../command/CommandAck.html" title="class in edu.io.net.command">CommandAck</a>&gt;&nbsp;executeCommand)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Registers the command executor function invoked for every
  incoming <a href="../../command/Command.html" title="class in edu.io.net.command"><code>Command</code></a> received from any connected client.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sendToClient(edu.io.net.server.core.Client,edu.io.net.command.Command)" class="member-name-link">sendToClient</a><wbr>(<a href="Client.html" title="class in edu.io.net.server.core">Client</a>&nbsp;client,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sendToClient(edu.io.net.server.core.Client,edu.io.net.command.Command)" class="member-name-link">sendToClient</a><wbr>(<a href="Client.html" title="class in edu.io.net.server.tcp">Client</a>&nbsp;client,
  <a href="../../command/Command.html" title="class in edu.io.net.command">Command</a>&nbsp;cmd)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Sends the given command to a specific client asynchronously.</div>
@@ -220,7 +220,8 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">TCPServer</span><wbr><span class="parameters">(int&nbsp;port)</span></div>
 <div class="block">Creates a new TCP server bound to the specified port.
- Until a command executor is registered via <a href="#onCommand(java.util.function.BiFunction)"><code>onCommand(java.util.function.BiFunction&lt;edu.io.net.server.core.Client, edu.io.net.command.Command, edu.io.net.command.CommandAck&gt;)</code></a>,
+ Until a command executor is registered via <a href="#onCommand(java.util.function.BiFunction)"><code>onCommand(java.util.function.BiFunction&lt;edu.io.net.server.tcp.Client,
+        edu.io.net.command.Command, edu.io.net.command.CommandAck&gt;)</code></a>,
  all incoming client messages will result in <a href="../../command/CommandAck.html#NO_ACK"><code>CommandAck.NO_ACK</code></a>.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -241,7 +242,7 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="onCommand(java.util.function.BiFunction)">
 <h3>onCommand</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">onCommand</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/24/docs/api/java.base/java/util/function/BiFunction.html" title="class or interface in java.util.function" class="external-link">BiFunction</a>&lt;<a href="Client.html" title="class in edu.io.net.server.core">Client</a>, <a href="../../command/Command.html" title="class in edu.io.net.command">Command</a>, <a href="../../command/CommandAck.html" title="class in edu.io.net.command">CommandAck</a>&gt;&nbsp;executeCommand)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">onCommand</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/24/docs/api/java.base/java/util/function/BiFunction.html" title="class or interface in java.util.function" class="external-link">BiFunction</a>&lt;<a href="Client.html" title="class in edu.io.net.server.tcp">Client</a>, <a href="../../command/Command.html" title="class in edu.io.net.command">Command</a>, <a href="../../command/CommandAck.html" title="class in edu.io.net.command">CommandAck</a>&gt;&nbsp;executeCommand)</span></div>
 <div class="block">Registers the command executor function invoked for every
  incoming <a href="../../command/Command.html" title="class in edu.io.net.command"><code>Command</code></a> received from any connected client.
 
@@ -264,7 +265,7 @@ loadScripts(document, 'script');</script>
 <div class="block">Starts the TCP server and begins accepting incoming client
  connections.
 
- <p>For each accepted <a href="https://docs.oracle.com/en/java/javase/24/docs/api/java.base/java/net/Socket.html" title="class or interface in java.net" class="external-link"><code>Socket</code></a>, a new <a href="Client.html" title="class in edu.io.net.server.core"><code>Client</code></a> wrapper
+ <p>For each accepted <a href="https://docs.oracle.com/en/java/javase/24/docs/api/java.base/java/net/Socket.html" title="class or interface in java.net" class="external-link"><code>Socket</code></a>, a new <a href="Client.html" title="class in edu.io.net.server.tcp"><code>Client</code></a> wrapper
  is created and a dedicated virtual thread is spawned to handle
  all communication with that client.
 
@@ -282,7 +283,7 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="sendToClient(edu.io.net.server.core.Client,edu.io.net.command.Command)">
 <h3>sendToClient</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">sendToClient</span><wbr><span class="parameters">(<a href="Client.html" title="class in edu.io.net.server.core">Client</a>&nbsp;client,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">sendToClient</span><wbr><span class="parameters">(<a href="Client.html" title="class in edu.io.net.server.tcp">Client</a>&nbsp;client,
  <a href="../../command/Command.html" title="class in edu.io.net.command">Command</a>&nbsp;cmd)</span></div>
 <div class="block">Sends the given command to a specific client asynchronously.
 

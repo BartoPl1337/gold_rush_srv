@@ -2,8 +2,8 @@ import edu.io.net.GameServerConnector;
 import edu.io.net.SocketConnector;
 import edu.io.net.Version;
 import edu.io.net.command.*;
-import edu.io.net.server.core.GameServer;
-import edu.io.net.server.core.TCPServer;
+import edu.io.net.server.GameServer;
+import edu.io.net.server.tcp.TCPServer;
 import org.junit.jupiter.api.*;
 
 import java.util.concurrent.CountDownLatch;

@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <meta name="dc.created" content="2025-11-27">
-<meta name="description" content="declaration: package: edu.io.net.server.core, class: GameServer">
+<meta name="description" content="declaration: package: edu.io.net.server.tcp, class: GameServer">
 <meta name="generator" content="javadoc/ClassWriter">
 <link rel="stylesheet" type="text/css" href="../../../../../resource-files/jquery-ui.min.css" title="Style">
 <link rel="stylesheet" type="text/css" href="../../../../../resource-files/stylesheet.css" title="Style">
@@ -40,7 +40,7 @@ loadScripts(document, 'script');</script>
 <div class="sub-nav">
 <div class="nav-content">
 <ol class="sub-nav-list">
-<li><a href="package-summary.html">edu.io.net.server.core</a></li>
+<li><a href="package-summary.html">edu.io.net.server.tcp</a></li>
 <li><a href="GameServer.html" class="current-selection">GameServer</a></li>
 </ol>
 <div class="nav-list-search">
@@ -87,7 +87,7 @@ loadScripts(document, 'script');</script>
 <h1 title="Class GameServer" class="title">Class GameServer</h1>
 </div>
 <div class="inheritance" title="Inheritance Tree"><a href="https://docs.oracle.com/en/java/javase/24/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">java.lang.Object</a>
-<div class="inheritance">edu.io.net.server.core.GameServer</div>
+<div class="inheritance">edu.io.net.server.GameServer</div>
 </div>
 <section class="class-description" id="class-description">
 <hr>
@@ -95,11 +95,11 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="modifiers">public class </span><span class="element-name type-name-label">GameServer</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/24/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">High-level game server coordinating game logic and handling
- game-related commands received via a lower-level <a href="TCPServer.html" title="class in edu.io.net.server.core"><code>TCPServer</code></a>.
+ game-related commands received via a lower-level <a href="TCPServer.html" title="class in edu.io.net.server.tcp"><code>TCPServer</code></a>.
 
  <p>This class represents the domain layer of the server-side
  architecture. It does <strong>not</strong> deal with network sockets
- directly. Instead, it relies on an instance of <a href="TCPServer.html" title="class in edu.io.net.server.core"><code>TCPServer</code></a>
+ directly. Instead, it relies on an instance of <a href="TCPServer.html" title="class in edu.io.net.server.tcp"><code>TCPServer</code></a>
  which performs all TCP handling, connection acceptance and raw
  command dispatching.
 
@@ -116,7 +116,7 @@ loadScripts(document, 'script');</script>
          responses.</li>
  </ul>
 
- <p>All clients are represented by <a href="Client.html" title="class in edu.io.net.server.core"><code>Client</code></a> objects created
+ <p>All clients are represented by <a href="Client.html" title="class in edu.io.net.server.tcp"><code>Client</code></a> objects created
  within <code>TCPServer</code>, which provides thread-safe I/O streams and
  metadata such as connection timestamp and a per-client semaphore for
  synchronous writes.
@@ -193,7 +193,7 @@ loadScripts(document, 'script');</script>
 
  <p>This constructor initializes both major subsystems:
  <ul>
-     <li>a low-level <a href="TCPServer.html" title="class in edu.io.net.server.core"><code>TCPServer</code></a> responsible for accepting
+     <li>a low-level <a href="TCPServer.html" title="class in edu.io.net.server.tcp"><code>TCPServer</code></a> responsible for accepting
          client connections and dispatching incoming commands,</li>
      <li>a <a href="../Game.html" title="class in edu.io.net.server"><code>Game</code></a> instance representing the core game logic
          and in-memory world state.</li>
@@ -232,7 +232,7 @@ loadScripts(document, 'script');</script>
      <li>invokes <a href="../Game.html#start()"><code>Game.start()</code></a> to initialize or reset the
          internal game state and begin any game-specific background
          processes,</li>
-     <li>starts the <a href="TCPServer.html" title="class in edu.io.net.server.core"><code>TCPServer</code></a>, which begins accepting
+     <li>starts the <a href="TCPServer.html" title="class in edu.io.net.server.tcp"><code>TCPServer</code></a>, which begins accepting
          client connections and dispatching incoming commands to the
          handlers registered during construction.</li>
  </ol>

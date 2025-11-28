@@ -1,4 +1,4 @@
-package edu.io.net.server.core;
+package edu.io.net.server;
 
 import edu.io.net.Version;
 import edu.io.net.command.*;
@@ -7,13 +7,16 @@ import java.io.*;
 import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import edu.io.net.command.gamestate.GameState;
-import edu.io.net.server.Game;
-import edu.io.net.server.Player;
-import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.jetbrains.annotations.NotNull;
+
+import edu.io.net.server.gameplay.Game;
+import edu.io.net.server.gameplay.Player;
+import edu.io.net.server.tcp.Client;
+import edu.io.net.server.tcp.TCPServer;
+import static edu.io.net.command.GameState.Pack.AFTER_JOIN_GAME;
+import static edu.io.net.command.GameState.Pack.PLAYERS_LIST;
 
 /**
  * High-level game server coordinating game logic and handling
@@ -60,6 +63,22 @@ public class GameServer {
 
     private static Logger log() {
         return LoggerFactory.getLogger(GameServer.class);
+    }
+
+    /**
+     * Entry point for running the game server as a standalone
+     * application.
+     *
+     * <p>This method creates a new {@code GameServer} instance
+     * listening on port {@code 1313} and starts it. The server will
+     * initialize the game logic and begin accepting TCP client
+     * connections.
+     *
+     * @param args command-line arguments
+     */
+    public static void main(String[] args) {
+//        TODO: add cmd-line argument -p for port; default is 1313
+        new GameServer(1313).start();
     }
 
     /**
@@ -228,9 +247,8 @@ public class GameServer {
         var status = game.addPlayer(clientId, new Player(cmd));
         if (status == JoinGame.CmdRe.Status.OK) {
             client.setId(clientId);
-            // only for test
-            server.broadcast(new UpdateState.Cmd().add(new GameState.BoardInfo(8)));
-//            broadcast(updateStateFactory.afterJoinGame());
+            server.sendToClient(client, UpdateStateFactory.create(AFTER_JOIN_GAME));
+            server.broadcast(UpdateStateFactory.create(PLAYERS_LIST));
         }
         return new CommandAck(cmd, new JoinGame.CmdRe(status, clientId));
     }
@@ -250,8 +268,11 @@ public class GameServer {
             @NotNull Client client,
             @NotNull LeaveGame.Cmd cmd) {
         Command.Status status = LeaveGame.CmdRe.Status.CLIENT_NOT_CONNECTED;
-        if (server.clients.containsKey(client.socket())) {
+        if (server.getClientBySocket(client.socket()).isPresent()) {
             status = game.removePlayer(client.id());
+            if (status == LeaveGame.CmdRe.Status.OK) {
+                server.broadcast(UpdateStateFactory.create(PLAYERS_LIST));
+            }
         }
         return new CommandAck(cmd, new LeaveGame.CmdRe(status));
     }

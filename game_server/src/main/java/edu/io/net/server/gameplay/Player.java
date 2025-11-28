@@ -1,4 +1,4 @@
-package edu.io.net.server;
+package edu.io.net.server.gameplay;
 
 import edu.io.net.command.JoinGame;
 

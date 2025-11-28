@@ -1,6 +1,7 @@
-package edu.io.net.server.core;
+package edu.io.net.server.tcp;
 
 import edu.io.net.command.*;
+import edu.io.net.server.GameServer;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,6 +12,7 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
 
@@ -64,7 +66,7 @@ import java.util.function.BiFunction;
 public class TCPServer {
 
     private final int port;
-    final Map<Socket, Client> clients = new ConcurrentHashMap<>();
+    private final Map<Socket, Client> clients = new ConcurrentHashMap<>();
     private BiFunction<Client, Command, CommandAck> executor;
 
     private static Logger log() {
@@ -81,6 +83,23 @@ public class TCPServer {
     public TCPServer(int port) {
         this.port = port;
         executor = (_, _) -> CommandAck.NO_ACK;
+    }
+
+    /**
+     * Retrieves the {@link Client} instance associated with the given
+     * {@link Socket}, if it exists.
+     *
+     * <p>This method allows looking up a connected client based on its
+     * underlying socket. If the socket is not currently registered with
+     * the server, an empty {@link Optional} is returned.
+     *
+     * @param socket the socket used to identify the client
+     * @return an {@link Optional} containing the associated {@link Client},
+     *         or {@link Optional#empty()} if no client is found for the
+     *         given socket
+     */
+    public Optional<Client> getClientBySocket(Socket socket) {
+        return Optional.ofNullable(clients.get(socket));
     }
 
     /**

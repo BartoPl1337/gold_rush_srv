@@ -1,4 +1,4 @@
-package edu.io.net.command.gamestate;
+package edu.io.net.command;
 
 import java.io.Serializable;
 import java.util.List;
@@ -21,6 +21,20 @@ import java.util.List;
  * </ul>
  */
 public interface GameState extends Serializable {
+    /**
+     * Specifies which part of the game state is being updated.
+     */
+    enum Pack {
+        /** Update triggered after a player joins the game. */
+        AFTER_JOIN_GAME,
+        /** Update containing information about a board square. */
+        BOARD_SQUARE,
+        /** Update containing a list of players and their statuses. */
+        PLAYERS_LIST,
+        /** Update containing a single player's detailed information. */
+        PLAYER,
+    }
+
     /**
      * Immutable descriptor of global board metadata.
      *
