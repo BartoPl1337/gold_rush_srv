@@ -30,7 +30,7 @@ tasks.test {
     useJUnitPlatform()
 }
 
-val mainClassName = "edu.io.net.server.Main"
+val mainClassName = "edu.io.net.server.GameServer"
 
 application {
     mainClass.set(mainClassName)
