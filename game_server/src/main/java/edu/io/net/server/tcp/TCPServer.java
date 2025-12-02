@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 
 /**
@@ -68,6 +69,8 @@ public class TCPServer {
     private final int port;
     private final Map<Socket, Client> clients = new ConcurrentHashMap<>();
     private BiFunction<Client, Command, CommandAck> executor;
+    private final ConcurrentHashMap<Long, BiConsumer<Client, Command>>
+            pendingCommands = new ConcurrentHashMap<>();
 
     private static Logger log() {
         return LoggerFactory.getLogger(GameServer.class);
@@ -176,14 +179,28 @@ public class TCPServer {
         try (var out = client.out(); var in = client.in()) {
             while (true) {
                 try {
-                    if (in.readObject() instanceof Command reqCmd) {
-                        log().info("Req: {}", reqCmd);
-                        client.semaphore().acquire();
-                        var res = executor.apply(client, reqCmd);
-                        out.writeObject(res);
-                        out.flush();
-                        client.semaphore().release();
-                        log().info("Res: {}", res.resCmd());
+                    if (in.readObject() instanceof Command cmd) {
+                        if (pendingCommands.remove(cmd.id()) instanceof
+                                    BiConsumer<Client, Command> onResponse) {
+                            // response from client
+                            if (cmd instanceof CommandAck ack) {
+                                var cmdRe = ack.resCmd();
+                                log().info("Client res: {}", cmdRe);
+                                onResponse.accept(client, cmdRe);
+                            }
+                        }
+                        else {
+                            // request from client
+                            log().info("Req: {}", cmd);
+                            client.semaphore().acquire();
+                            var res = executor.apply(client, cmd);
+                            if (res != CommandAck.NO_ACK) {
+                                out.writeObject(res);
+                                out.flush();
+                            }
+                            client.semaphore().release();
+                            log().info("Res: {}", res.resCmd());
+                        }
                     }
                 } catch (Exception e) {
                     log().warn("Client disconnected: {}", client.id());
@@ -193,6 +210,15 @@ public class TCPServer {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    /**
+     *
+     * @param client
+     * @param cmd
+     */
+    public void sendToClient(Client client, Command cmd) {
+        sendToClient(client, cmd, (_,_) -> {});
     }
 
     /**
@@ -206,7 +232,9 @@ public class TCPServer {
      * @param client target client
      * @param cmd command to send
      */
-    public void sendToClient(Client client, Command cmd) {
+    public void sendToClient(Client client,
+                             Command cmd,
+                             @NotNull BiConsumer<Client, Command> onResponse) {
         Thread.startVirtualThread(() -> {
             try {
                 var out = client.out();
@@ -215,9 +243,18 @@ public class TCPServer {
                 out.flush();
                 log().info("Send: {}", cmd);
                 client.semaphore().release();
+                pendingCommands.put(cmd.id(), onResponse);
             }
             catch (Exception ignore) {}
         });
+    }
+
+    /**
+     *
+     * @param cmd
+     */
+    public void broadcast(Command cmd) {
+        broadcast(cmd, (_,_) -> {});
     }
 
     /**
@@ -229,9 +266,10 @@ public class TCPServer {
      *
      * @param cmd command to broadcast
      */
-    public void broadcast(Command cmd) {
+    public void broadcast(Command cmd,
+                          @NotNull BiConsumer<Client, Command> onResponse) {
         for (var client : clients.values()) {
-            sendToClient(client, cmd);
+            sendToClient(client, cmd, onResponse);
         }
     }
 }

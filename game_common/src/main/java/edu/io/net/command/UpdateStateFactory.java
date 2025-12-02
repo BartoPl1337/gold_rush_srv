@@ -24,7 +24,7 @@ public class UpdateStateFactory {
      * Represents a source of state updates for an {@link UpdateState.Cmd}.
      * <p>
      * Implementations of this interface add game state data to the
-     * update command when {@link #populate(UpdateState.Cmd)} is invoked.
+     * update command when {@link #populateStatePack(UpdateState.Cmd)} is invoked.
      */
     public interface StateSource {
         /**
@@ -32,7 +32,7 @@ public class UpdateStateFactory {
          *
          * @param cmd the update command to populate
          */
-        void populate(UpdateState.Cmd cmd);
+        void populateStatePack(UpdateState.Cmd cmd);
     }
 
     /**
@@ -57,7 +57,7 @@ public class UpdateStateFactory {
     public static UpdateState.Cmd create(@NotNull GameState.Pack pack) {
         var cmd = new UpdateState.Cmd(pack);
         for (var source : sources) {
-            source.populate(cmd);
+            source.populateStatePack(cmd);
         }
         return cmd;
     }

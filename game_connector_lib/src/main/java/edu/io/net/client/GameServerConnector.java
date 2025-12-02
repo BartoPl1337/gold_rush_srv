@@ -1,12 +1,14 @@
-package edu.io.net;
+package edu.io.net.client;
 
 import java.io.IOException;
 import java.net.URI;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import edu.io.net.command.Command;
+import edu.io.net.command.CommandAck;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -42,13 +44,14 @@ import org.jetbrains.annotations.NotNull;
 public class GameServerConnector {
     private final URI uri;
     private final NetworkConnector netConnector;
-
-    private final ConcurrentHashMap<Long, Consumer<Command>>
-            pendingCommands = new ConcurrentHashMap<>();
-
     private State state;
     private Status status;
-    private @NotNull Consumer<Command> cmdFromSrvHandler = cmd -> {};
+    private final ConcurrentHashMap<Long, Consumer<Command>>
+            pendingCommands = new ConcurrentHashMap<>();
+    private @NotNull Function<Command, CommandAck> cmdSentBySrvHandler =
+                                                (_) -> CommandAck.NO_ACK;
+    private @NotNull Consumer<Command> respFromSrvHandler =
+                                                (_) -> {};
 
     private enum State { DISCONNECTED, CONNECTED }
 
@@ -112,11 +115,24 @@ public class GameServerConnector {
     public GameServerConnector connect() {
         try {
             netConnector.connect(uri);
-            netConnector.onCmdFromServer(cmd -> {
-                Objects.requireNonNullElse(
-                        pendingCommands.remove(cmd.id()),
-                        cmdFromSrvHandler
-                ).accept(cmd);
+            netConnector.onAnyCmdFromServer(cmd -> {
+//                if (pendingCommands.remove(cmd.id()) != null) {
+                if (pendingCommands.remove(cmd.id()) instanceof
+                                            Consumer<Command> onResponse) {
+                    // response from server (same id as in the client request)
+                    onResponse.accept(cmd);
+                    respFromSrvHandler.accept(cmd);
+                }
+                else {
+                    // command sent by server
+                    var resp = cmdSentBySrvHandler.apply(cmd);
+                    if (resp instanceof CommandAck ack) {
+                        if (ack != CommandAck.NO_ACK) {
+                            System.out.println(ack.resCmd());
+                            issueCommand(ack);
+                        }
+                    }
+                }
             });
             state = State.CONNECTED;
             status = Status.OK;
@@ -194,19 +210,25 @@ public class GameServerConnector {
     }
 
     /**
-     * Registers a general handler for all incoming commands that do
-     * not match any pending command ID.
-     * <p>
-     * Replaces the previously registered handler.
-     * <p>
-     * If no handler is provided, unmatched commands are ignored.
      *
-     * @param cmdHandler callback for incoming commands
-     * @return this connector for method chaining
+     * @param onCommand
      */
-    public GameServerConnector onCmdFromServer(
-            @NotNull Consumer<Command> cmdHandler) {
-        this.cmdFromSrvHandler = cmdHandler;
+    public void onCommandFromServer(
+            @NotNull Function<Command, CommandAck> onCommand) {
+        this.cmdSentBySrvHandler = Objects.requireNonNullElse(
+                onCommand,
+                (_) -> CommandAck.NO_ACK
+        );
+    }
+
+    /**
+     *
+     * @param onResponse
+     * @return
+     */
+    public GameServerConnector onResponseFromServer(
+            @NotNull Consumer<Command> onResponse) {
+        this.respFromSrvHandler = onResponse;
         return this;
     }
 
@@ -255,7 +277,7 @@ public class GameServerConnector {
         public void sendToServer(Command cmd) throws IOException {}
 
         @Override
-        public void onCmdFromServer(Consumer<Command> cmd) {}
+        public void onAnyCmdFromServer(Consumer<Command> cmd) {}
     }
 
     /**

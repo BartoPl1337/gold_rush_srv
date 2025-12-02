@@ -1,6 +1,7 @@
 import edu.io.net.command.Command;
-import edu.io.net.GameServerConnector;
-import edu.io.net.NetworkConnector;
+import edu.io.net.client.GameServerConnector;
+import edu.io.net.client.NetworkConnector;
+import edu.io.net.command.CommandAck;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -65,7 +66,7 @@ public class GameServerConnectorTest {
                 nc_spy_msg = "send";
             }
             @Override
-            public void onCmdFromServer(Consumer<Command> cmd) {
+            public void onAnyCmdFromServer(Consumer<Command> cmd) {
                 nc_spy_msg = "onMsgFromServer";
             }
         };
@@ -84,7 +85,7 @@ public class GameServerConnectorTest {
                 throw new IOException();
             }
             @Override
-            public void onCmdFromServer(Consumer<Command> cmd) {
+            public void onAnyCmdFromServer(Consumer<Command> cmd) {
                 throw new RuntimeException();
             }
         };
@@ -97,7 +98,7 @@ public class GameServerConnectorTest {
             @Override
             public void sendToServer(Command cmd) throws IOException {}
             @Override
-            public void onCmdFromServer(Consumer<Command> cmd) {
+            public void onAnyCmdFromServer(Consumer<Command> cmd) {
                 new Thread(() -> {
                     try {
                         Thread.sleep(100);
@@ -124,7 +125,7 @@ public class GameServerConnectorTest {
                 }
             }
             @Override
-            public void onCmdFromServer(Consumer<Command> cmd) {
+            public void onAnyCmdFromServer(Consumer<Command> cmd) {
                 new Thread(() -> {
                     try {
                         Thread.sleep(100);
@@ -252,7 +253,7 @@ public class GameServerConnectorTest {
         var cnt = new CountDownLatch(1);
         new GameServerConnector(CONN_STR_MIN,  nc_bcast)
             .connect()
-            .onCmdFromServer(cmd -> {
+            .onResponseFromServer(cmd -> {
                 if (cmd instanceof MsgCmd msgCmd) {
                     testm = msgCmd.msg();
                     cnt.countDown();
@@ -267,7 +268,7 @@ public class GameServerConnectorTest {
         var cnt = new CountDownLatch(1);
         new GameServerConnector(CONN_STR_MIN, nc_echo)
             .connect()
-            .onCmdFromServer(cmd -> {
+            .onResponseFromServer(cmd -> {
                 if (cmd instanceof EchoAck msgCmd) {
                     Assertions.assertEquals("hello", msgCmd.msg());
                     cnt.countDown();
@@ -285,7 +286,7 @@ public class GameServerConnectorTest {
         testl = cmd.id();
         new GameServerConnector(CONN_STR_MIN, nc_echo)
                 .connect()
-                .onCmdFromServer(res -> {
+                .onResponseFromServer(res -> {
                     if (res instanceof EchoAck echoCmdAck) {
                         Assertions.assertEquals(testl, echoCmdAck.id());
                         cnt.countDown();

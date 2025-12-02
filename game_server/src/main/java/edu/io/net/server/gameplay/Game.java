@@ -1,6 +1,7 @@
 package edu.io.net.server.gameplay;
 
 import edu.io.net.command.*;
+import edu.io.net.server.GameServer;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.LinkedHashMap;
@@ -12,6 +13,7 @@ public class Game implements UpdateStateFactory.StateSource {
     public final long gameStartedTimestamp = System.currentTimeMillis();
     private final Map<String, Player> players = new LinkedHashMap<>();
     private final Board board;
+    private GameServer gameSrv;
 
     public Game() {
         UpdateStateFactory.register(this);
@@ -23,6 +25,7 @@ public class Game implements UpdateStateFactory.StateSource {
             @NotNull Player player) {
         Objects.requireNonNull(clientId);
         Objects.requireNonNull(player);
+        // TODO: check name not clientId!
         if (null != players.putIfAbsent(clientId, player)) {
             return JoinGame.CmdRe.Status.ALREADY_CONNECTED;
         }
@@ -41,14 +44,14 @@ public class Game implements UpdateStateFactory.StateSource {
     /**
      * Start the game
      */
-    public void start() {
+    public void start(GameServer gameSrv) {
+        this.gameSrv = Objects.requireNonNull(gameSrv);
         thread = Thread.startVirtualThread(() -> {
 
         });
     }
 
     @Override
-    public void populate(UpdateState.Cmd cmd) {
-
+    public void populateStatePack(UpdateState.Cmd cmd) {
     }
 }

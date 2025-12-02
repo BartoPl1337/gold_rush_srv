@@ -1,10 +1,12 @@
-package edu.io.net;
+package edu.io.net.client;
 
 import edu.io.net.command.Command;
 
 import java.io.*;
 import java.net.Socket;
 import java.net.URI;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Semaphore;
 import java.util.function.Consumer;
 
 /**
@@ -24,6 +26,7 @@ public class SocketConnector implements NetworkConnector {
     private Socket sock;
     private ObjectInputStream oIn;
     private ObjectOutputStream oOut;
+    private final Semaphore semaphore = new Semaphore(1);
 
     @Override
     public void connect(URI uri) throws IOException {
@@ -38,13 +41,15 @@ public class SocketConnector implements NetworkConnector {
     }
 
     @Override
-    public void sendToServer(Command cmd) throws IOException {
+    public void sendToServer(Command cmd) throws IOException, InterruptedException {
+        semaphore.acquire(1);
         oOut.writeObject(cmd);
         oOut.flush();
+        semaphore.release(1);
     }
 
     @Override
-    public void onCmdFromServer(Consumer<Command> cmd) {
+    public void onAnyCmdFromServer(Consumer<Command> cmd) {
         Thread.startVirtualThread(() -> {
             try {
                 while (sock.isConnected()) {

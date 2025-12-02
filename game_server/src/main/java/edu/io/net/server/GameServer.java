@@ -59,7 +59,7 @@ import static edu.io.net.command.GameState.Pack.PLAYERS_LIST;
  */
 public class GameServer {
     private final TCPServer server;
-    private final Game game;
+    private Game game;
 
     private static Logger log() {
         return LoggerFactory.getLogger(GameServer.class);
@@ -78,7 +78,9 @@ public class GameServer {
      */
     public static void main(String[] args) {
 //        TODO: add cmd-line argument -p for port; default is 1313
-        new GameServer(1313).start();
+        new GameServer(1313)
+                .assignGame(new Game())
+                .start();
     }
 
     /**
@@ -102,8 +104,16 @@ public class GameServer {
      */
     public GameServer(int port) {
         server = new TCPServer(port);
-        game = new Game();
         setupCommandRouter();
+    }
+
+    public GameServer assignGame(Game game) {
+        this.game = Objects.requireNonNull(game);
+        return this;
+    }
+
+    public void startGame() {
+        game.start(this);
     }
 
     /**
@@ -127,13 +137,14 @@ public class GameServer {
      * a dedicated virtual thread for each connected client. All command
      * handlers defined in this class are executed on those threads.
      */
-    public void start() {
-        game.start();
+    public GameServer start() {
         try {
             server.start();
-        } catch (IOException e) {
+        } catch (Exception e) {
             log().error("Failed to start server", e);
+            throw new RuntimeException(e);
         }
+        return this;
     }
 
     /**
@@ -248,7 +259,7 @@ public class GameServer {
         if (status == JoinGame.CmdRe.Status.OK) {
             client.setId(clientId);
             server.sendToClient(client, UpdateStateFactory.create(AFTER_JOIN_GAME));
-            server.broadcast(UpdateStateFactory.create(PLAYERS_LIST));
+//            server.broadcast(UpdateStateFactory.create(PLAYERS_LIST));
         }
         return new CommandAck(cmd, new JoinGame.CmdRe(status, clientId));
     }

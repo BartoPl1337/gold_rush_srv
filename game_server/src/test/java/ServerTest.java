@@ -1,14 +1,16 @@
-import edu.io.net.GameServerConnector;
-import edu.io.net.SocketConnector;
+import edu.io.net.client.GameServerConnector;
+import edu.io.net.client.SocketConnector;
 import edu.io.net.Version;
 import edu.io.net.command.*;
 import edu.io.net.server.GameServer;
+import edu.io.net.server.gameplay.Game;
+import edu.io.net.server.tcp.Client;
 import edu.io.net.server.tcp.TCPServer;
 import org.junit.jupiter.api.*;
 
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
@@ -20,6 +22,7 @@ public class ServerTest {
     private static final int PORT = 1313;
     private static final String connStr = "tcp://localhost:" + PORT;
     private static GameServer gs;
+    private static Game game;
 
     private GameServerConnector gsc;
     private AtomicReference<Command> resp;
@@ -29,7 +32,9 @@ public class ServerTest {
     @BeforeAll
     static void beforeAll() {
         thread = Thread.startVirtualThread(() -> {
+            game = new Game();
             gs = new GameServer(PORT);
+            gs.assignGame(game);
             gs.start();
         });
     }
@@ -56,6 +61,14 @@ public class ServerTest {
                         code.accept(res);
                     }
                 });
+    }
+
+    private void broadcastFromSrv(Command cmd, BiConsumer<Client, Command> onResponse)
+            throws NoSuchFieldException, IllegalAccessException {
+        // ugh... dirty hack with reflection (only for test purposes)
+        var serverField = GameServer.class.getDeclaredField("server");
+        serverField.setAccessible(true);
+        ((TCPServer)serverField.get(gs)).broadcast(cmd, onResponse);
     }
 
     @Test
@@ -211,34 +224,68 @@ public class ServerTest {
     }
 
     @Test
-    void srv_can_send_cmd() throws InterruptedException, NoSuchFieldException, IllegalAccessException {
+    void srv_can_send_cmd()
+            throws NoSuchFieldException, IllegalAccessException, InterruptedException {
         testm.set("");
         var cnt = new CountDownLatch(1);
-        gsc.onCmdFromServer(cmd -> {
+        gsc.onCommandFromServer(cmd -> {
             if (cmd instanceof Echo.Cmd echoCmd) {
                 testm.set(echoCmd.msg);
                 cnt.countDown();
             }
+            return CommandAck.NO_ACK;
         });
 
-        // ugh... dirty hack with reflection (only for test purposes)
-        var serverField = GameServer.class.getDeclaredField("server");
-        serverField.setAccessible(true);
-        ((TCPServer)serverField.get(gs)).broadcast(new Echo.Cmd("hello!"));
-        cnt.await(1, TimeUnit.SECONDS);
+        gs.startGame();
+        broadcastFromSrv(new Echo.Cmd("hello!"), (_,_) -> {});
+        cnt.await(1, SECONDS);
         Assertions.assertEquals("hello!", testm.get());
     }
 
     @Test
     void after_JoinGame_server_send_UpdateState() {
-        gsc.onCmdFromServer(cmdFromSrv::set);
+        gsc.onCommandFromServer((cmd) -> {
+            cmdFromSrv.set(cmd);
+            return new CommandAck(
+                    cmd,
+                    new UpdateState.CmdRe(UpdateState.CmdRe.Status.OK)
+            );
+        });
         gsc.issueCommand(new JoinGame.Cmd("ziutek"));
         await().atMost(1, SECONDS)
                 .untilAsserted(() -> {
-                    if (cmdFromSrv.get() instanceof UpdateState.Cmd update) {
-                        Assertions.assertTrue(true);
-                    }
-                    else Assertions.fail();
+                    Assertions.assertInstanceOf(
+                            UpdateState.Cmd.class,
+                            cmdFromSrv.get());
                 });
     }
+
+    @Test
+    void server_can_receive_resp_from_client() throws InterruptedException, NoSuchFieldException, IllegalAccessException {
+        var cnt = new CountDownLatch(2);
+
+        gsc.onCommandFromServer(cmd -> {
+            if (cmd instanceof RequestMove.Cmd reqMoveCmd) {
+                cmdFromSrv.set(reqMoveCmd);
+                cnt.countDown();
+                return new CommandAck(
+                        reqMoveCmd,
+                        new RequestMove.CmdRe(RequestMove.CmdRe.Status.OK)
+                );
+            }
+            else return CommandAck.NO_ACK;
+        });
+
+        broadcastFromSrv(new RequestMove.Cmd(), (_, cmdRe) -> {
+            resp.set(cmdRe);
+            cnt.countDown();
+        });
+
+        cnt.await(1, SECONDS);
+        Assertions.assertInstanceOf(RequestMove.Cmd.class, cmdFromSrv.get());
+        Assertions.assertEquals(
+                RequestMove.CmdRe.Status.OK,
+                ((RequestMove.CmdRe)resp.get()).status());
+    }
+
 }

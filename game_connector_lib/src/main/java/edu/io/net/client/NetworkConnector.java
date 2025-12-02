@@ -1,4 +1,4 @@
-package edu.io.net;
+package edu.io.net.client;
 
 import edu.io.net.command.Command;
 
@@ -40,7 +40,7 @@ public interface NetworkConnector {
      * @throws IOException if sending fails due to a network or I/O
      *                     problem
      */
-    void sendToServer(Command cmd) throws IOException;
+    void sendToServer(Command cmd) throws IOException, InterruptedException;
 
     /**
      * Registers a callback that will be invoked whenever a command is
@@ -49,5 +49,5 @@ public interface NetworkConnector {
      * @param cmd consumer that processes incoming {@link Command}
      *             objects
      */
-    void onCmdFromServer(Consumer<Command> cmd);
+    void onAnyCmdFromServer(Consumer<Command> cmd);
 }

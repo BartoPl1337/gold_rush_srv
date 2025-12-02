@@ -1,6 +1,6 @@
 import edu.io.net.command.Command;
-import edu.io.net.GameServerConnector;
-import edu.io.net.SocketConnector;
+import edu.io.net.client.GameServerConnector;
+import edu.io.net.client.SocketConnector;
 import org.junit.jupiter.api.*;
 
 import java.io.*;
@@ -75,7 +75,7 @@ public class SocketConnectorTest {
     void can_receive_cmd_from_server() throws IOException, InterruptedException {
         var cnt = new CountDownLatch(1);
         gsc.connect()
-            .onCmdFromServer(cmd -> {
+            .onResponseFromServer(cmd -> {
                 Assertions.assertDoesNotThrow(() -> {
                     var msgCmd = (MsgCmd) cmd;
                     testm = msgCmd.msg();
@@ -91,7 +91,7 @@ public class SocketConnectorTest {
     @Test
     void echoes() throws InterruptedException {
         gsc.connect()
-            .onCmdFromServer(cmd -> {
+            .onResponseFromServer(cmd -> {
                 Assertions.assertDoesNotThrow(() -> {
                     var echoCmd = (EchoCmd) cmd;
                     testm = echoCmd.msg();

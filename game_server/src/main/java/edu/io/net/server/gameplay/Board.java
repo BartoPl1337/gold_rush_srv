@@ -12,7 +12,7 @@ public class Board implements UpdateStateFactory.StateSource {
     }
 
     @Override
-    public void populate(UpdateState.Cmd cmd) {
+    public void populateStatePack(UpdateState.Cmd cmd) {
         if (cmd.pack() == GameState.Pack.AFTER_JOIN_GAME) {
             cmd.add(new GameState.BoardInfo(size));
         }
