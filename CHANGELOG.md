@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 The versioning system is based on [Semantic Versioning](https://semver.org/spec/v2.0.0.html), but instead of
 a PATCH number, it uses the number of commits since the last major version tag.
 
+## [1.2.x] - 2025-12-03
+
+### Added
+- server->client communication implemented (with responses)
+- `RequestMove*` command classes
+
+
 ## [1.1.x] - 2025-11-26
 
 ### Added
