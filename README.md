@@ -1,6 +1,11 @@
 # Gold Rush game server
 
-The project consists of three modules:
+The project consists of four modules:
+
+- **game_client** — client application.
+  Designed as a thin client responsible for handling player entities and their behavior, rendering the game board,
+  and performing basic client-side actions.
+
 - **game_connector_lib** — a client-side library.
   Provides communication between the client application and the game server
 
@@ -10,6 +15,7 @@ The project consists of three modules:
 
 - **game_server** — server application.
   Handles game sessions, player connections, and command processing
+
 
 ## Folders with nice stuff
 

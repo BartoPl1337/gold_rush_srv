@@ -10,9 +10,9 @@ a PATCH number, it uses the number of commits since the last major version tag.
 ## [1.2.x] - 2025-12-03
 
 ### Added
+- client application module
 - server->client communication implemented (with responses)
 - `RequestMove*` command classes
-
 
 ## [1.1.x] - 2025-11-26
 
