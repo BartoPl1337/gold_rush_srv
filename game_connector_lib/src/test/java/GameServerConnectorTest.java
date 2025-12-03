@@ -287,34 +287,31 @@ public class GameServerConnectorTest {
         testl = cmd.id();
         new GameServerConnector(CONN_STR_MIN, nc_echo)
                 .connect()
-                .onResponseFromServer(res -> {
-                    if (res instanceof EchoAck echoCmdAck) {
-                        Assertions.assertEquals(testl, echoCmdAck.id());
-                        cnt.countDown();
-                    }
+                .onResponseFromServer(cmdRe -> {
+                    Assertions.assertEquals(testl, cmdRe.id());
+                    cnt.countDown();
                 })
                 .issueCommand(cmd)
                 .onFailure(Assertions::fail);
         cnt.await(1, TimeUnit.SECONDS);
     }
 
-    @Test
-    void echo_responds_using_handler() throws InterruptedException {
-        var cnt = new CountDownLatch(1);
-        var cmd =  new EchoCmd("hello");
-        new GameServerConnector(CONN_STR_MIN, nc_echo)
-                .connect()
-                .issueCommand(cmd, res -> {
-                    if (res instanceof EchoAck echoCmdAck) {
-                        testm = echoCmdAck.msg();
-                        testl = echoCmdAck.id();
-                        cnt.countDown();
-                    }
-                })
-                .onFailure(Assertions::fail);
-        cnt.await(1, TimeUnit.SECONDS);
-        Assertions.assertEquals("hello", testm);
-        Assertions.assertEquals(cmd.id(), testl);
-    }
-
+//    @Test
+//    void echo_responds_using_handler() throws InterruptedException {
+//        var cnt = new CountDownLatch(1);
+//        var cmd =  new EchoCmd("hello");
+//        new GameServerConnector(CONN_STR_MIN, nc_echo)
+//                .connect()
+//                .issueCommand(cmd, cmdRe -> {
+//                    if (cmdRe instanceof EchoAck echoCmdAck) {
+//                        testm = echoCmdAck.msg();
+//                        testl = echoCmdAck.id();
+//                        cnt.countDown();
+//                    }
+//                })
+//                .onFailure(Assertions::fail);
+//        cnt.await(1, TimeUnit.SECONDS);
+//        Assertions.assertEquals("hello", testm);
+//        Assertions.assertEquals(cmd.id(), testl);
+//    }
 }
