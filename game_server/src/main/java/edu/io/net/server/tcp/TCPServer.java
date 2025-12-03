@@ -69,7 +69,7 @@ public class TCPServer {
     private final int port;
     private final Map<Socket, Client> clients = new ConcurrentHashMap<>();
     private BiFunction<Client, Command, CommandAck> executor;
-    private final ConcurrentHashMap<Long, BiConsumer<Client, Command>>
+    private final ConcurrentHashMap<Long, BiConsumer<Client, CommandRe>>
             pendingCommands = new ConcurrentHashMap<>();
 
     private static Logger log() {
@@ -116,7 +116,8 @@ public class TCPServer {
      *                       to a {@link CommandAck} response
      */
     public void onCommand(
-            BiFunction<Client, Command, CommandAck> executeCommand) {
+            BiFunction<Client, Command, CommandAck> executeCommand
+    ) {
         this.executor = Objects.requireNonNull(executeCommand);
     }
 
@@ -181,7 +182,7 @@ public class TCPServer {
                 try {
                     if (in.readObject() instanceof Command cmd) {
                         if (pendingCommands.remove(cmd.id()) instanceof
-                                    BiConsumer<Client, Command> onResponse) {
+                                    BiConsumer<Client, CommandRe> onResponse) {
                             // response from client
                             if (cmd instanceof CommandAck ack) {
                                 var cmdRe = ack.resCmd();
@@ -213,28 +214,46 @@ public class TCPServer {
     }
 
     /**
+     * Sends a command to the given client without registering any response
+     * handler.
      *
-     * @param client
-     * @param cmd
+     * <p>This is a convenience overload equivalent to calling
+     * {@link #sendToClient(Client, Command, BiConsumer)} with a
+     * no-op response consumer.
+     *
+     * @param client the target client
+     * @param cmd    the command to send
      */
     public void sendToClient(Client client, Command cmd) {
         sendToClient(client, cmd, (_,_) -> {});
     }
 
     /**
-     * Sends the given command to a specific client asynchronously.
+     * Sends the given command asynchronously to a specific client.
      *
-     * <p>The message is sent from a newly created virtual thread.
-     * Writes are serialized using the client's semaphore to ensure
-     * that no two threads write to the same {@link java.io.ObjectOutputStream}
-     * concurrently, preventing stream corruption.
+     * <p>The send operation is executed on a newly created virtual thread.
+     * All writes to the client's {@link ObjectOutputStream} are serialized
+     * via the client's internal semaphore to prevent concurrent writes
+     * that could corrupt the stream.
      *
-     * @param client target client
-     * @param cmd command to send
+     * <p>If the client later responds with a {@link CommandAck} containing a
+     * {@link CommandRe}, that response is matched by command ID and delivered
+     * to the provided {@code onResponse} handler.
+     *
+     * <p>If an I/O error occurs during sending, the failure is silently
+     * ignored — the assumption being that the client has disconnected and
+     * the handler thread will already clean up.
+     *
+     * @param client      the client to send the command to
+     * @param cmd         the command to send
+     * @param onResponse  callback invoked when a matching {@link CommandRe}
+     *                    is later received from the client
      */
-    public void sendToClient(Client client,
-                             Command cmd,
-                             @NotNull BiConsumer<Client, Command> onResponse) {
+    public void sendToClient(
+            Client client,
+            Command cmd,
+            @NotNull BiConsumer<Client, CommandRe> onResponse
+    ) {
         Thread.startVirtualThread(() -> {
             try {
                 var out = client.out();
@@ -243,6 +262,7 @@ public class TCPServer {
                 out.flush();
                 log().info("Send: {}", cmd);
                 client.semaphore().release();
+
                 pendingCommands.put(cmd.id(), onResponse);
             }
             catch (Exception ignore) {}
@@ -250,24 +270,36 @@ public class TCPServer {
     }
 
     /**
+     * Broadcasts the given command to all currently connected clients,
+     * ignoring all responses.
      *
-     * @param cmd
+     * <p>This is a convenience overload of
+     * {@link #broadcast(Command, BiConsumer)} using a no-op response handler.
+     *
+     * @param cmd the command to broadcast to all clients
      */
     public void broadcast(Command cmd) {
         broadcast(cmd, (_,_) -> {});
     }
 
     /**
-     * Sends the given command to all currently connected clients.
+     * Broadcasts the given command to all currently connected clients.
      *
-     * <p>Each client receives the message via an asynchronous call to
-     * {@link #sendToClient(Client, Command)}. Broadcasting does not
-     * block the calling thread.
+     * <p>Each client receives the message asynchronously via
+     * {@link #sendToClient(Client, Command, BiConsumer)}. The broadcast
+     * operation never blocks the calling thread.
      *
-     * @param cmd command to broadcast
+     * <p>Any {@link CommandRe} responses sent back by individual clients
+     * are routed to the provided {@code onResponse} consumer together with
+     * the client that sent the response.
+     *
+     * @param cmd         the command to broadcast
+     * @param onResponse  handler invoked for each client response
      */
-    public void broadcast(Command cmd,
-                          @NotNull BiConsumer<Client, Command> onResponse) {
+    public void broadcast(
+            Command cmd,
+            @NotNull BiConsumer<Client, CommandRe> onResponse
+    ) {
         for (var client : clients.values()) {
             sendToClient(client, cmd, onResponse);
         }

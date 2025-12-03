@@ -25,7 +25,7 @@ public class ServerTest {
     private static Game game;
 
     private GameServerConnector gsc;
-    private AtomicReference<Command> resp;
+    private AtomicReference<CommandRe> resp;
     private AtomicReference<Command> cmdFromSrv;
     private AtomicReference<String> testm;
 
@@ -53,17 +53,17 @@ public class ServerTest {
         testm = new AtomicReference<>();
     }
 
-    private void issueCommandAndThen(Command cmd, Consumer<CommandAck> code) {
+    private void issueCommandAndThen(Command cmd, Consumer<CommandRe> code) {
         gsc.issueCommand(cmd, resp::set);
         await().atMost(1, SECONDS)
                 .untilAsserted(() -> {
-                    if  ((resp.get() instanceof CommandAck res)) {
-                        code.accept(res);
-                    }
+                    code.accept(resp.get());
                 });
     }
 
-    private void broadcastFromSrv(Command cmd, BiConsumer<Client, Command> onResponse)
+    private void broadcastFromSrv(
+            Command cmd,
+            BiConsumer<Client, CommandRe> onResponse)
             throws NoSuchFieldException, IllegalAccessException {
         // ugh... dirty hack with reflection (only for test purposes)
         var serverField = GameServer.class.getDeclaredField("server");
@@ -82,8 +82,7 @@ public class ServerTest {
         gsc.issueCommand(cmd, resp::set);
         await().atMost(1, SECONDS)
             .untilAsserted(() -> {
-                if ((resp.get() instanceof CommandAck res)
-                    && (res.resCmd() instanceof Echo.CmdRe echoCmdRe)) {
+                if (resp.get() instanceof Echo.CmdRe echoCmdRe) {
                     Assertions.assertEquals(cmd.msg, echoCmdRe.msg);
                 }
                 else Assertions.fail();
@@ -94,10 +93,10 @@ public class ServerTest {
     void handshake_successful() {
         var cmd = new Handshake.Cmd(
                 "%d.%d".formatted(Version.MAJOR, Version.MINOR));
-        issueCommandAndThen(cmd, (ack) -> {
+        issueCommandAndThen(cmd, cmdRe -> {
             Assertions.assertEquals(
                     Handshake.CmdRe.Status.OK,
-                    ack.resCmd().status()
+                    cmdRe.status()
             );
         });
     }
@@ -105,10 +104,10 @@ public class ServerTest {
     @Test
     void handshake_failed_when_major_version_is_too_low() {
         var cmd = new Handshake.Cmd("0.1");
-        issueCommandAndThen(cmd, (ack) -> {
+        issueCommandAndThen(cmd, cmdRe -> {
             Assertions.assertEquals(
                     Handshake.CmdRe.Status.LIB_VERSION_TOO_LOW,
-                    ack.resCmd().status()
+                    cmdRe.status()
             );
         });
     }
@@ -116,10 +115,10 @@ public class ServerTest {
     @Test
     void handshake_failed_when_minor_version_is_too_low() {
         var cmd = new Handshake.Cmd("1.0");
-        issueCommandAndThen(cmd, (ack) -> {
+        issueCommandAndThen(cmd, cmdRe -> {
             Assertions.assertEquals(
                     Handshake.CmdRe.Status.LIB_VERSION_TOO_LOW,
-                    ack.resCmd().status()
+                    cmdRe.status()
             );
         });
     }
@@ -127,10 +126,10 @@ public class ServerTest {
     @Test
     void handshake_failed_when_version_is_malformed() {
         var cmd = new Handshake.Cmd("3");
-        issueCommandAndThen(cmd, (ack) -> {
+        issueCommandAndThen(cmd, cmdRe -> {
             Assertions.assertEquals(
                     Handshake.CmdRe.Status.LIB_VERSION_MALFORMED,
-                    ack.resCmd().status()
+                    cmdRe.status()
             );
         });
     }
@@ -138,10 +137,10 @@ public class ServerTest {
     @Test
     void join_player_successful() {
         var cmd = new JoinGame.Cmd("ziutek");
-        issueCommandAndThen(cmd, (ack) -> {
+        issueCommandAndThen(cmd, cmdRe -> {
             Assertions.assertEquals(
                     JoinGame.CmdRe.Status.OK,
-                    ack.resCmd().status()
+                    cmdRe.status()
             );
         });
     }
@@ -149,11 +148,11 @@ public class ServerTest {
     @Test
     void cannot_join_twice() {
         var cmd = new JoinGame.Cmd("ziutek");
-        issueCommandAndThen(cmd, (ack) -> {});
-        issueCommandAndThen(cmd, (ack) -> {
+        issueCommandAndThen(cmd, cmdRe -> {});
+        issueCommandAndThen(cmd, cmdRe -> {
             Assertions.assertEquals(
                     JoinGame.CmdRe.Status.ALREADY_CONNECTED,
-                    ack.resCmd().status()
+                    cmdRe.status()
             );
         });
     }
@@ -161,8 +160,8 @@ public class ServerTest {
     @Test
     void after_joining_player_get_clientId() {
         var cmd = new JoinGame.Cmd("ziutek");
-        issueCommandAndThen(cmd, (ack) -> {
-            if (ack.resCmd() instanceof JoinGame.CmdRe joinGameCmdRe) {
+        issueCommandAndThen(cmd, cmdRe -> {
+            if (cmdRe instanceof JoinGame.CmdRe joinGameCmdRe) {
                 Assertions.assertNotNull(joinGameCmdRe.clientId);
                 Assertions.assertFalse(joinGameCmdRe.clientId.isBlank());
             }
@@ -172,12 +171,12 @@ public class ServerTest {
     @Test
     void player_can_leave_game() {
         var joinCmd = new JoinGame.Cmd("ziutek");
-        issueCommandAndThen(joinCmd, (joinAck) -> {
+        issueCommandAndThen(joinCmd, _ -> {
             var leaveCmd = new LeaveGame.Cmd();
-            issueCommandAndThen(leaveCmd, leaveRe -> {
+            issueCommandAndThen(leaveCmd, cmdRe -> {
                 Assertions.assertEquals(
                         LeaveGame.CmdRe.Status.OK,
-                        leaveRe.resCmd().status()
+                        cmdRe.status()
                 );
             });
         });
@@ -187,11 +186,11 @@ public class ServerTest {
     void cannot_leave_game_if_not_connected() {
         issueCommandAndThen(new JoinGame.Cmd("ziutek"), joinAck -> {
             var leaveCmd = new LeaveGame.Cmd();
-            issueCommandAndThen(leaveCmd, leave1Ack -> {
-                issueCommandAndThen(leaveCmd, leave2Ack -> {
+            issueCommandAndThen(leaveCmd, _ -> {
+                issueCommandAndThen(leaveCmd, cmdRe -> {
                     Assertions.assertEquals(
                             LeaveGame.CmdRe.Status.CLIENT_NOT_CONNECTED,
-                            leave2Ack.resCmd().status());
+                            cmdRe.status());
                 });
             });
         });
@@ -200,10 +199,10 @@ public class ServerTest {
     @Test
     void can_get_info_after_join() {
         issueCommandAndThen(new JoinGame.Cmd("ziutek"), joinAck -> {
-            issueCommandAndThen(new GetInfo.Cmd(), ack -> {
+            issueCommandAndThen(new GetInfo.Cmd(), cmdRe -> {
                 Assertions.assertEquals(
                         CommandRe.Status.OK,
-                        ack.resCmd().status()
+                        cmdRe.status()
                 );
             });
         });
@@ -211,14 +210,14 @@ public class ServerTest {
 
     @Test
     void cannot_get_info_if_not_joined() {
-        issueCommandAndThen(new GetInfo.Cmd(), ack -> {
+        issueCommandAndThen(new GetInfo.Cmd(), cmdRe -> {
             Assertions.assertEquals(
                     CommandRe.Status.CLIENT_NOT_FOUND,
-                    ack.resCmd().status()
+                    cmdRe.status()
             );
             Assertions.assertEquals(
                     GetInfo.CmdRe.Info.EMPTY,
-                    ((GetInfo.CmdRe)ack.resCmd()).info
+                    ((GetInfo.CmdRe)cmdRe).info
             );
         });
     }
@@ -285,7 +284,7 @@ public class ServerTest {
         Assertions.assertInstanceOf(RequestMove.Cmd.class, cmdFromSrv.get());
         Assertions.assertEquals(
                 RequestMove.CmdRe.Status.OK,
-                ((RequestMove.CmdRe)resp.get()).status());
+                resp.get().status());
     }
 
 }
