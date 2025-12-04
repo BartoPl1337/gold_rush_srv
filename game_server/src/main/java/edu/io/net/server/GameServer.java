@@ -160,6 +160,7 @@ public class GameServer {
                 case LeaveGame.Cmd cmd -> doLeaveGame(client, cmd);
                 case GetInfo.Cmd cmd -> doGetInfo(client, cmd);
                 default -> {
+//                    log().error("Unknown command: [{}] {}", reqCmd.id(), reqCmd);
                     log().error("Unknown command: {}", reqCmd);
                     yield CommandAck.NO_ACK;
                 }

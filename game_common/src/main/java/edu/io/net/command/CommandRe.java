@@ -42,6 +42,9 @@ public abstract class CommandRe extends Command {
 
         /** The addressed client could not be found on the server. */
         CLIENT_NOT_FOUND("Client not found"),
+
+        /** The client or server doesn't know this command. */
+        UNKNOWN_COMMAND("Unknown command"),
         ;
 
         /** A descriptive text associated with the status. */

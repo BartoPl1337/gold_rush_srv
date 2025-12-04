@@ -27,8 +27,8 @@ public interface GameState extends Serializable {
     enum Pack {
         /** Update triggered after a player joins the game. */
         AFTER_JOIN_GAME,
-        /** Update containing information about a board square. */
-        BOARD_SQUARE,
+        /** Update containing information about a board squares. */
+        BOARD_SQUARES,
         /** Update containing a list of players and their statuses. */
         PLAYERS_LIST,
         /** Update containing a single player's detailed information. */
@@ -48,7 +48,7 @@ public interface GameState extends Serializable {
      * @param pos   the board position of this square
      * @param label a logical label, symbol, or other visual/textual marker
      */
-    record BoardSquareInfo(Position pos, String label)
+    record BoardSquareInfo(Position pos, Character label)
             implements GameState {}
 
     /**
@@ -81,7 +81,7 @@ public interface GameState extends Serializable {
      * @param col zero-based column index
      * @param row zero-based row index
      */
-    record Position(int col, int row) {}
+    record Position(int col, int row) implements Serializable {}
 
     /**
      * Lightweight player descriptor used for board-level views
@@ -90,5 +90,5 @@ public interface GameState extends Serializable {
      * @param name the player's name
      * @param pos  current board position of the player
      */
-    record PlayerDesc(String name, Position pos) {}
+    record PlayerDesc(String name, Position pos) implements Serializable {}
 }

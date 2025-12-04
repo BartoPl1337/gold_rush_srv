@@ -186,12 +186,14 @@ public class TCPServer {
                             // response from client
                             if (cmd instanceof CommandAck ack) {
                                 var cmdRe = ack.resCmd();
+//                                log().info("Client res: [{}] {}", cmd.id(), cmdRe);
                                 log().info("Client res: {}", cmdRe);
                                 onResponse.accept(client, cmdRe);
                             }
                         }
                         else {
                             // request from client
+//                            log().info("Req: [{}] {}", cmd.id(), cmd);
                             log().info("Req: {}", cmd);
                             client.semaphore().acquire();
                             var res = executor.apply(client, cmd);
@@ -200,6 +202,7 @@ public class TCPServer {
                                 out.flush();
                             }
                             client.semaphore().release();
+//                            log().info("Res: [{}] {}", res.id(), res.resCmd());
                             log().info("Res: {}", res.resCmd());
                         }
                     }
@@ -260,6 +263,7 @@ public class TCPServer {
                 client.semaphore().acquire();
                 out.writeObject(cmd);
                 out.flush();
+//                log().info("Send: [{}] {}", cmd.id(), cmd);
                 log().info("Send: {}", cmd);
                 client.semaphore().release();
 

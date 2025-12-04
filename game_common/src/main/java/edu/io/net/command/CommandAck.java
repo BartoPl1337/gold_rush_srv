@@ -36,6 +36,9 @@ public class CommandAck extends Command {
     public static final CommandAck NO_ACK =
             new CommandAck(new CommandRe(CommandRe.Status.OK) {}) {};
 
+    public static final CommandAck UNKNOWN_COMMAND =
+            new CommandAck(new CommandRe(CommandRe.Status.UNKNOWN_COMMAND) {});
+
     /** The original command being acknowledged.
      * <p>
      * This field is {@code transient} and will not be serialized,
