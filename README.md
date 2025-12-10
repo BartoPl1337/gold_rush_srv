@@ -20,10 +20,14 @@ The project consists of four modules:
 ## Folders with nice stuff
 
 - **bin** — contains binaries; currently includes a single file: the server application (see below)
-
 - **lib** — compiled libraries (JAR files)
-
 - **public** — documentation covering all three subprojects; published at https://gold-rush-srv-930089.gitlab.io/
+
+
+# Library and server app versions
+
+- **1.2.6** — simple server test with a “thumbs-up” board; board square labels represented as characters
+- **1.2.10** — full board implementation in the server app; board square labels represented as strings
 
 
 # How to run the server?

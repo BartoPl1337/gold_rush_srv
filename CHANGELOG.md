@@ -13,6 +13,7 @@ a PATCH number, it uses the number of commits since the last major version tag.
 - client application module
 - server->client communication implemented (with responses)
 - `RequestMove*` command classes
+- server-side board with tokens implementation
 
 ## [1.1.x] - 2025-11-26
 
