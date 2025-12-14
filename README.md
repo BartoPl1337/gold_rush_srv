@@ -26,6 +26,7 @@ The project consists of four modules:
 
 # Library and server app versions
 
+- **1.1.19** — basic server setup and libraries; suitable for initial testing
 - **1.2.6** — simple server test with a “thumbs-up” board; board square labels represented as characters
 - **1.2.10** — full board implementation in the server app; board square labels represented as strings
 
